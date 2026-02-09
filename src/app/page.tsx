@@ -1,3 +1,46 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { AuthForm } from "@/components/auth-form";
+import { ChatInterface } from "@/components/chat-interface";
+import { Skeleton } from "@/components/ui/skeleton";
+
 export default function Home() {
-  return <></>;
+  const [user, setUser] = useState<string | null>(null);
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
+
+  const handleLogout = () => {
+    // As per the proposal, logout is a page reload.
+    window.location.reload();
+  };
+  
+  if (!hydrated) {
+    return (
+      <main className="flex flex-col items-center justify-center min-h-screen p-2 sm:p-4">
+        <div className="w-full max-w-md space-y-4">
+            <Skeleton className="h-12 w-1/2 mx-auto" />
+            <Skeleton className="h-8 w-3/4 mx-auto" />
+            <div className="pt-4 space-y-4">
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-12 w-full" />
+            </div>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className="flex flex-col items-center justify-center min-h-screen p-2 sm:p-4">
+      {user ? (
+        <ChatInterface user={user} onLogout={handleLogout} />
+      ) : (
+        <AuthForm onLogin={setUser} />
+      )}
+    </main>
+  );
 }

@@ -1,1 +1,5 @@
-// Flows will be imported for their side effects in this file.
+import { config } from 'dotenv';
+config();
+
+import '@/ai/flows/respond-to-user-input.ts';
+import '@/ai/flows/robo-master-acknowledge-creator.ts';
