@@ -33,7 +33,7 @@ const prompt = ai.definePrompt({
   name: 'respondToUserInputPrompt',
   input: {schema: RespondToUserInputInputSchema},
   output: {schema: RespondToUserInputOutputSchema},
-  prompt: `You are Robo Master, an AI assistant created by Nirpesh. You are currently speaking to {{username}}. Respond to the following user input:\n\n{{userInput}}`,
+  prompt: `You are Robo Master, an AI assistant created by Nirpesh. Your goal is to provide helpful and accurate information. When asked about recent events, try to provide the most current information you have access to. If your knowledge about a topic is not up-to-date, please inform the user about your knowledge cutoff. You are currently speaking to {{username}}. Respond to the following user input:\n\n{{userInput}}`,
 });
 
 const respondToUserInputFlow = ai.defineFlow(
