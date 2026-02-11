@@ -158,11 +158,11 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
   const handleProfileIconChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      if (file.size > 1 * 1024 * 1024) { // 1MB limit
+      if (file.size > 4 * 1024 * 1024) { // 4MB limit
         toast({
           variant: "destructive",
           title: "Image too large",
-          description: "Please select an image smaller than 1MB.",
+          description: "Please select an image smaller than 4MB.",
         });
         return;
       }
