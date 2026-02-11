@@ -11,7 +11,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { askAI } from "@/app/actions";
-import { Send, Bot } from "lucide-react";
+import { Send, Bot, Paperclip, X } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 interface ChatInterfaceProps {
   user: string;
@@ -21,6 +22,7 @@ interface ChatInterfaceProps {
 interface Message {
   role: "user" | "ai";
   content: string;
+  attachmentData?: string;
 }
 
 const BlueTick = () => (
@@ -33,7 +35,10 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [attachment, setAttachment] = useState<{ name: string; data: string } | null>(null);
   const scrollViewportRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { toast } = useToast();
 
   useEffect(() => {
     if (scrollViewportRef.current) {
@@ -48,16 +53,48 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
     }
   }, [messages, isLoading]);
 
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 4 * 1024 * 1024) { // 4MB limit for Gemini
+        toast({
+          variant: "destructive",
+          title: "File too large",
+          description: "Please select an image smaller than 4MB.",
+        });
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (loadEvent) => {
+        const dataUri = loadEvent.target?.result as string;
+        setAttachment({ name: file.name, data: dataUri });
+      };
+      reader.onerror = (error) => {
+        console.error("Error reading file:", error);
+        toast({
+            variant: "destructive",
+            title: "Error",
+            description: "Could not read the selected file.",
+        });
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+  
   const handleSend = async () => {
-    if (!input.trim() || isLoading) return;
+    if ((!input.trim() && !attachment) || isLoading) return;
 
-    const newMessages: Message[] = [...messages, { role: "user", content: input }];
+    const newMessages: Message[] = [...messages, { role: "user", content: input, attachmentData: attachment?.data }];
     setMessages(newMessages);
+
     const currentInput = input;
+    const currentAttachmentData = attachment?.data;
+
     setInput("");
+    setAttachment(null);
     setIsLoading(true);
 
-    const aiResponse = await askAI(currentInput, user);
+    const aiResponse = await askAI(currentInput, user, currentAttachmentData);
 
     setMessages([...newMessages, { role: "ai", content: aiResponse }]);
     setIsLoading(false);
@@ -102,7 +139,11 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
                       : "bg-secondary rounded-bl-none"
                   }`}
                 >
-                  <p className="whitespace-pre-wrap">{msg.content}</p>
+                  {msg.attachmentData && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={msg.attachmentData} alt="user attachment" className="rounded-md mb-2 max-h-60 w-auto" />
+                  )}
+                  {msg.content && <p className="whitespace-pre-wrap">{msg.content}</p>}
                 </div>
               </div>
             ))}
@@ -125,6 +166,14 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
       </CardContent>
 
       <CardFooter className="p-4 border-t border-border flex-col items-start gap-2">
+        {attachment && (
+            <div className="flex items-center justify-between w-full bg-muted p-2 rounded-md text-sm">
+                <span className="truncate text-muted-foreground">Attached: {attachment.name}</span>
+                <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground" onClick={() => setAttachment(null)}>
+                    <X size={16} />
+                </Button>
+            </div>
+        )}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -132,6 +181,24 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
           }}
           className="flex w-full items-center space-x-2"
         >
+          <input
+            type="file"
+            ref={fileInputRef}
+            onChange={handleFileChange}
+            className="hidden"
+            accept="image/*"
+          />
+          <Button 
+            type="button" 
+            variant="outline" 
+            size="icon" 
+            className="h-11 w-11 flex-shrink-0" 
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isLoading || !!attachment}
+          >
+            <Paperclip className="h-5 w-5" />
+            <span className="sr-only">Attach file</span>
+          </Button>
           <Input
             id="userInput"
             placeholder="Message Robo Master..."
@@ -141,7 +208,7 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
             autoComplete="off"
             className="h-11 text-base"
           />
-          <Button type="submit" size="icon" className="h-11 w-11 flex-shrink-0" disabled={isLoading || !input.trim()}>
+          <Button type="submit" size="icon" className="h-11 w-11 flex-shrink-0" disabled={isLoading || (!input.trim() && !attachment)}>
             <Send className="h-5 w-5" />
             <span className="sr-only">Send</span>
           </Button>
