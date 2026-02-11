@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/dialog";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
 
 interface ChatInterfaceProps {
   user: string;
@@ -54,6 +55,9 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [profileIcon, setProfileIcon] = useState<string | null>(null);
   const [emoji, setEmoji] = useState<string | null>(null);
+  const [oldPassword, setOldPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+
 
   // Temporary state for settings dialog inputs
   const [settings_newProfileIcon, setSettings_newProfileIcon] = useState<string | null>(null);
@@ -85,6 +89,8 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
       if (user.toLowerCase() === 'nirpesh') {
         setSettings_newEmoji(emoji);
       }
+      setOldPassword("");
+      setNewPassword("");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isSettingsOpen]);
@@ -196,6 +202,64 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
     }
   };
 
+  const handleChangePassword = () => {
+    if (!oldPassword || !newPassword) {
+      toast({
+        variant: "destructive",
+        title: "Password Error",
+        description: "Please fill in both password fields.",
+      });
+      return;
+    }
+    if (newPassword.length < 6) {
+      toast({
+        variant: "destructive",
+        title: "Password Error",
+        description: "New password must be at least 6 characters long.",
+      });
+      return;
+    }
+
+    try {
+      let users = JSON.parse(localStorage.getItem("roboUsers") || "{}");
+      const storedPassword = users[user];
+
+      let correctOldPassword;
+      if (user.toLowerCase() === 'nirpesh') {
+        correctOldPassword = storedPassword || 'admin123';
+      } else {
+        correctOldPassword = storedPassword;
+      }
+
+      if (!correctOldPassword) {
+        toast({ variant: "destructive", title: "Error", description: "Could not find your account." });
+        return;
+      }
+
+      if (oldPassword === correctOldPassword) {
+        users[user] = newPassword;
+        localStorage.setItem("roboUsers", JSON.stringify(users));
+        
+        toast({
+          title: "Success",
+          description: "Your password has been changed successfully.",
+        });
+        setOldPassword("");
+        setNewPassword("");
+        setIsSettingsOpen(false);
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Authentication Error",
+          description: "The old password you entered is incorrect.",
+        });
+      }
+    } catch (error) {
+      console.error("Failed to change password", error);
+      toast({ variant: "destructive", title: "Error", description: "An unexpected error occurred." });
+    }
+  };
+
 
   return (
     <Card className="w-full max-w-md flex flex-col h-[90vh] sm:h-[85vh] min-h-[500px] border-border shadow-2xl shadow-primary/10">
@@ -229,35 +293,65 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Profile Settings</DialogTitle>
+              <DialogTitle>Settings</DialogTitle>
             </DialogHeader>
-            <div className="space-y-6 py-4">
-              <div className="space-y-2">
-                <Label htmlFor="profile-icon-upload">Profile Icon</Label>
-                <div className="flex items-center gap-4">
-                  <Avatar className="h-16 w-16 border">
-                    <AvatarImage src={settings_newProfileIcon || undefined} alt={user} />
-                    <AvatarFallback>{user.charAt(0).toUpperCase()}</AvatarFallback>
-                  </Avatar>
-                  <Input id="profile-icon-upload" type="file" accept="image/*" onChange={handleProfileIconChange} className="text-sm file:mr-2 file:text-xs" />
-                </div>
-              </div>
-              {user.toLowerCase() === 'nirpesh' && (
+             <div className="py-4">
+              <h4 className="text-base font-semibold mb-4">Profile</h4>
+              <div className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="user-emoji">Name Emoji</Label>
-                  <Input 
-                    id="user-emoji" 
-                    value={settings_newEmoji || ''} 
-                    onChange={(e) => setSettings_newEmoji(e.target.value)}
-                    maxLength={2}
-                    placeholder="👑"
-                    className="w-24"
+                  <Label htmlFor="profile-icon-upload">Profile Icon</Label>
+                  <div className="flex items-center gap-4">
+                    <Avatar className="h-16 w-16 border">
+                      <AvatarImage src={settings_newProfileIcon || undefined} alt={user} />
+                      <AvatarFallback>{user.charAt(0).toUpperCase()}</AvatarFallback>
+                    </Avatar>
+                    <Input id="profile-icon-upload" type="file" accept="image/*" onChange={handleProfileIconChange} className="text-sm file:mr-2 file:text-xs" />
+                  </div>
+                </div>
+                {user.toLowerCase() === 'nirpesh' && (
+                  <div className="space-y-2">
+                    <Label htmlFor="user-emoji">Name Emoji</Label>
+                    <Input 
+                      id="user-emoji" 
+                      value={settings_newEmoji || ''} 
+                      onChange={(e) => setSettings_newEmoji(e.target.value)}
+                      maxLength={2}
+                      placeholder="👑"
+                      className="w-24"
+                    />
+                  </div>
+                )}
+              </div>
+              <Separator className="my-6" />
+              <h4 className="text-base font-semibold mb-4">Change Password</h4>
+              <div className="space-y-4">
+                 <div className="space-y-2">
+                  <Label htmlFor="old-password">Old Password</Label>
+                  <Input
+                    id="old-password"
+                    type="password"
+                    value={oldPassword}
+                    onChange={(e) => setOldPassword(e.target.value)}
+                    autoComplete="current-password"
+                    placeholder="Current password"
                   />
                 </div>
-              )}
+                <div className="space-y-2">
+                  <Label htmlFor="new-password">New Password</Label>
+                  <Input
+                    id="new-password"
+                    type="password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    autoComplete="new-password"
+                    placeholder="New password"
+                  />
+                </div>
+              </div>
             </div>
             <DialogFooter>
-              <Button onClick={handleSaveSettings}>Save Changes</Button>
+              <Button variant="secondary" onClick={handleChangePassword}>Change Password</Button>
+              <Button onClick={handleSaveSettings}>Save Profile</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
