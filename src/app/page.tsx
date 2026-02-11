@@ -10,11 +10,20 @@ export default function Home() {
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
+    const loggedInUser = localStorage.getItem("loggedInRoboUser");
+    if (loggedInUser) {
+      setUser(loggedInUser);
+    }
     setHydrated(true);
   }, []);
 
+  const handleLogin = (username: string) => {
+    localStorage.setItem("loggedInRoboUser", username);
+    setUser(username);
+  };
+
   const handleLogout = () => {
-    // As per the proposal, logout is a page reload.
+    localStorage.removeItem("loggedInRoboUser");
     window.location.reload();
   };
   
@@ -39,7 +48,7 @@ export default function Home() {
       {user ? (
         <ChatInterface user={user} onLogout={handleLogout} />
       ) : (
-        <AuthForm onLogin={setUser} />
+        <AuthForm onLogin={handleLogin} />
       )}
     </main>
   );
