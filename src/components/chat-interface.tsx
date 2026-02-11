@@ -11,8 +11,18 @@ import {
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { askAI } from "@/app/actions";
-import { Send, Bot, Paperclip, X } from "lucide-react";
+import { Send, Bot, Paperclip, X, Cog } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import { Label } from "@/components/ui/label";
 
 interface ChatInterfaceProps {
   user: string;
@@ -40,6 +50,45 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
+  // Settings State
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [profileIcon, setProfileIcon] = useState<string | null>(null);
+  const [emoji, setEmoji] = useState<string | null>(null);
+
+  // Temporary state for settings dialog inputs
+  const [settings_newProfileIcon, setSettings_newProfileIcon] = useState<string | null>(null);
+  const [settings_newEmoji, setSettings_newEmoji] = useState<string | null>(null);
+
+
+  // Load user profile from localStorage on initial render
+  useEffect(() => {
+    try {
+      const profiles = JSON.parse(localStorage.getItem("roboUserProfiles") || "{}");
+      const userProfile = profiles[user];
+      if (userProfile) {
+        setProfileIcon(userProfile.profileIcon || null);
+        if (user.toLowerCase() === 'nirpesh') {
+          setEmoji(userProfile.emoji || '👑');
+        }
+      } else if (user.toLowerCase() === 'nirpesh') {
+        setEmoji('👑');
+      }
+    } catch (error) {
+      console.error("Failed to parse user profiles from localStorage", error);
+    }
+  }, [user]);
+
+  // Initialize dialog state when it opens
+  useEffect(() => {
+    if (isSettingsOpen) {
+      setSettings_newProfileIcon(profileIcon);
+      if (user.toLowerCase() === 'nirpesh') {
+        setSettings_newEmoji(emoji);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isSettingsOpen]);
+
   useEffect(() => {
     if (scrollViewportRef.current) {
         setTimeout(() => {
@@ -53,7 +102,7 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
     }
   }, [messages, isLoading]);
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleAttachmentFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       if (file.size > 4 * 1024 * 1024) { // 4MB limit for Gemini
@@ -100,21 +149,118 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
     setIsLoading(false);
   };
 
+  const handleProfileIconChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 1 * 1024 * 1024) { // 1MB limit
+        toast({
+          variant: "destructive",
+          title: "Image too large",
+          description: "Please select an image smaller than 1MB.",
+        });
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (loadEvent) => setSettings_newProfileIcon(loadEvent.target?.result as string);
+      reader.onerror = () => toast({ variant: "destructive", title: "Error reading file" });
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleSaveSettings = () => {
+    try {
+      const profiles = JSON.parse(localStorage.getItem("roboUserProfiles") || "{}");
+      const userProfile = profiles[user] || {};
+
+      userProfile.profileIcon = settings_newProfileIcon;
+      if (user.toLowerCase() === 'nirpesh') {
+        userProfile.emoji = settings_newEmoji;
+      }
+      
+      profiles[user] = userProfile;
+      localStorage.setItem("roboUserProfiles", JSON.stringify(profiles));
+
+      setProfileIcon(settings_newProfileIcon);
+      if (user.toLowerCase() === 'nirpesh') {
+        setEmoji(settings_newEmoji);
+      }
+
+      toast({
+        title: "Settings Saved",
+        description: "Your profile has been updated.",
+      });
+      setIsSettingsOpen(false);
+    } catch (error) {
+      console.error("Failed to save settings to localStorage", error);
+      toast({ variant: "destructive", title: "Error saving settings" });
+    }
+  };
+
+
   return (
     <Card className="w-full max-w-md flex flex-col h-[90vh] sm:h-[85vh] min-h-[500px] border-border shadow-2xl shadow-primary/10">
-      <CardHeader className="text-center border-b border-border pb-4">
-        {user.toLowerCase() === "nirpesh" ? (
-          <div>
-            <span className="text-xl font-bold">Nirpesh</span>
-            <BlueTick />
-            <p className="text-sm text-primary font-semibold tracking-wide">System Creator</p>
+      <CardHeader className="flex flex-row items-center justify-between border-b border-border p-4">
+        <div className="flex items-center gap-3">
+          <Avatar className="h-10 w-10 border">
+            <AvatarImage src={profileIcon || undefined} alt={user} />
+            <AvatarFallback>{user.charAt(0).toUpperCase()}</AvatarFallback>
+          </Avatar>
+          <div className="text-left">
+            {user.toLowerCase() === "nirpesh" ? (
+              <div>
+                <span className="text-xl font-bold">{(emoji || '') + user}</span>
+                <BlueTick />
+                <p className="text-sm text-primary font-semibold tracking-wide">System Creator</p>
+              </div>
+            ) : (
+              <p className="text-lg">
+                <span className="font-light text-muted-foreground">User:</span>{" "}
+                <span className="font-bold">{user}</span>
+              </p>
+            )}
           </div>
-        ) : (
-          <p className="text-lg">
-            <span className="font-light text-muted-foreground">User:</span>{" "}
-            <span className="font-bold">{user}</span>
-          </p>
-        )}
+        </div>
+        
+        <Dialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen}>
+          <DialogTrigger asChild>
+            <Button variant="ghost" size="icon" className="h-8 w-8">
+              <Cog className="h-5 w-5" />
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Profile Settings</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-6 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="profile-icon-upload">Profile Icon</Label>
+                <div className="flex items-center gap-4">
+                  <Avatar className="h-16 w-16 border">
+                    <AvatarImage src={settings_newProfileIcon || undefined} alt={user} />
+                    <AvatarFallback>{user.charAt(0).toUpperCase()}</AvatarFallback>
+                  </Avatar>
+                  <Input id="profile-icon-upload" type="file" accept="image/*" onChange={handleProfileIconChange} className="text-sm file:mr-2 file:text-xs" />
+                </div>
+              </div>
+              {user.toLowerCase() === 'nirpesh' && (
+                <div className="space-y-2">
+                  <Label htmlFor="user-emoji">Name Emoji</Label>
+                  <Input 
+                    id="user-emoji" 
+                    value={settings_newEmoji || ''} 
+                    onChange={(e) => setSettings_newEmoji(e.target.value)}
+                    maxLength={2}
+                    placeholder="👑"
+                    className="w-24"
+                  />
+                </div>
+              )}
+            </div>
+            <DialogFooter>
+              <Button onClick={handleSaveSettings}>Save Changes</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </CardHeader>
 
       <CardContent className="flex-1 p-0 overflow-hidden">
@@ -184,7 +330,7 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
           <input
             type="file"
             ref={fileInputRef}
-            onChange={handleFileChange}
+            onChange={handleAttachmentFileChange}
             className="hidden"
             accept="image/*"
           />
