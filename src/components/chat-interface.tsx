@@ -11,7 +11,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { askAI } from "@/app/actions";
-import { Send, Bot, Paperclip, X, Cog } from "lucide-react";
+import { Send, Bot, Paperclip, X, Cog, BadgeCheck } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
   Dialog,
@@ -37,9 +37,7 @@ interface Message {
 }
 
 const BlueTick = () => (
-  <span className="ml-1.5 inline-flex items-center justify-center h-5 w-5 rounded-full bg-accent align-middle text-center text-sm font-bold leading-5 text-white">
-    ✓
-  </span>
+  <BadgeCheck className="ml-1.5 inline-block h-5 w-5 fill-primary text-primary-foreground" />
 );
 
 export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
