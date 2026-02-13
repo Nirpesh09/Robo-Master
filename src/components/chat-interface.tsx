@@ -11,7 +11,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { askAI } from "@/app/actions";
-import { Send, Bot, Paperclip, X, Cog, BadgeCheck, Star, Copy, Check } from "lucide-react";
+import { Send, Bot, Paperclip, X, Cog, BadgeCheck, Star, Copy, Check, LogOut } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
   Dialog,
@@ -661,6 +661,11 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
                 </DialogFooter>
             </DialogContent>
             </Dialog>
+            {user !== 'Guest' && (
+              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onLogout} title="Logout">
+                <LogOut className="h-5 w-5" />
+              </Button>
+            )}
         </div>
       </CardHeader>
 
@@ -769,11 +774,6 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
             <span className="sr-only">Send</span>
           </Button>
         </form>
-         {user !== 'Guest' && (
-             <Button variant="link" className="text-muted-foreground text-xs p-0 h-auto self-center w-full text-center mt-1" onClick={onLogout}>
-                Logout
-            </Button>
-         )}
       </CardFooter>
     </Card>
   );
