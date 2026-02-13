@@ -12,6 +12,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 interface AuthFormProps {
   onLogin: (username: string) => void;
@@ -82,8 +83,11 @@ export function AuthForm({ onLogin }: AuthFormProps) {
   }
 
   return (
-    <Card className="w-full max-w-md border-border shadow-2xl shadow-primary/10">
-      <CardHeader className="text-center">
+    <Card className="w-full max-w-md border-border shadow-2xl shadow-primary/10 relative">
+      <div className="absolute top-4 right-4">
+        <ThemeToggle />
+      </div>
+      <CardHeader className="text-center pt-12">
         <CardTitle className="text-3xl font-bold text-primary">
           Robo Master
         </CardTitle>
