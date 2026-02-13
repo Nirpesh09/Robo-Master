@@ -46,6 +46,8 @@ const GreenTick = () => (
   <BadgeCheck className="ml-1.5 inline-block h-5 w-5 fill-green-500 text-white" />
 );
 
+const DAILY_MESSAGE_LIMIT = 5;
+
 export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -63,6 +65,12 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
   const [newPassword, setNewPassword] = useState("");
   const [isPremium, setIsPremium] = useState(false);
 
+  // Daily Limit state
+  const [dailyCount, setDailyCount] = useState(0);
+  const [isLimitReached, setIsLimitReached] = useState(false);
+
+  // Admin panel state
+  const [premiumGrantUsername, setPremiumGrantUsername] = useState("");
 
   // Temporary state for settings dialog inputs
   const [settings_newProfileIcon, setSettings_newProfileIcon] = useState<string | null>(null);
@@ -93,6 +101,35 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
       console.error("Failed to parse user profiles from localStorage", error);
     }
   }, [user]);
+
+  // Check and update daily message limit
+  useEffect(() => {
+    if (user === 'Guest' || isPremium || user.toLowerCase() === 'nirpesh') {
+        setIsLimitReached(false);
+        return;
+    }
+
+    try {
+        const counts = JSON.parse(localStorage.getItem("roboUserMessageCounts") || "{}");
+        const userCount = counts[user];
+        const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+
+        if (userCount && userCount.date === today) {
+            setDailyCount(userCount.count);
+            if (userCount.count >= DAILY_MESSAGE_LIMIT) {
+                setIsLimitReached(true);
+            }
+        } else {
+            // Reset for a new day
+            counts[user] = { count: 0, date: today };
+            localStorage.setItem("roboUserMessageCounts", JSON.stringify(counts));
+            setDailyCount(0);
+            setIsLimitReached(false);
+        }
+    } catch (error) {
+        console.error("Failed to process message counts", error);
+    }
+}, [user, isPremium]);
 
   // Initialize dialog state when it opens
   useEffect(() => {
@@ -149,6 +186,14 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
   };
   
   const handleSend = async () => {
+    if (isLimitReached) {
+        toast({
+            variant: "destructive",
+            title: "Daily Limit Reached",
+            description: `You have reached your daily limit of ${DAILY_MESSAGE_LIMIT} messages. Please upgrade to Premium for unlimited access.`,
+        });
+        return;
+    }
     if ((!input.trim() && !attachment) || isLoading) return;
 
     const newMessages: Message[] = [...messages, { role: "user", content: input, attachmentData: attachment?.data }];
@@ -165,6 +210,27 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
 
     setMessages([...newMessages, { role: "ai", content: aiResponse }]);
     setIsLoading(false);
+
+    if (!isPremium && user.toLowerCase() !== 'nirpesh' && user !== 'Guest') {
+        const today = new Date().toISOString().split('T')[0];
+        const newCount = dailyCount + 1;
+        try {
+            const counts = JSON.parse(localStorage.getItem("roboUserMessageCounts") || "{}");
+            counts[user] = { count: newCount, date: today };
+            localStorage.setItem("roboUserMessageCounts", JSON.stringify(counts));
+            setDailyCount(newCount);
+            if (newCount >= DAILY_MESSAGE_LIMIT) {
+                setIsLimitReached(true);
+                toast({
+                    variant: "destructive",
+                    title: "Daily Limit Reached",
+                    description: `You have used your last message for today. Upgrade to Premium to continue.`,
+                });
+            }
+        } catch (error) {
+            console.error("Failed to update message count", error);
+        }
+    }
   };
 
   const handleProfileIconChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -303,6 +369,45 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
     }
   };
 
+  const handleGrantPremium = () => {
+    if (!premiumGrantUsername.trim()) {
+        toast({
+            variant: "destructive",
+            title: "Error",
+            description: "Please enter a username.",
+        });
+        return;
+    }
+    try {
+        const profiles = JSON.parse(localStorage.getItem("roboUserProfiles") || "{}");
+        const users = JSON.parse(localStorage.getItem("roboUsers") || "{}");
+        const targetUser = premiumGrantUsername.trim();
+
+        if (!users[targetUser]) {
+             toast({
+                variant: "destructive",
+                title: "User Not Found",
+                description: `The user "${targetUser}" does not exist.`,
+            });
+            return;
+        }
+
+        const userProfile = profiles[targetUser] || {};
+        userProfile.isPremium = true;
+        profiles[targetUser] = userProfile;
+        localStorage.setItem("roboUserProfiles", JSON.stringify(profiles));
+
+        toast({
+            title: "Success!",
+            description: `${targetUser} has been granted Premium access.`,
+        });
+        setPremiumGrantUsername("");
+
+    } catch (error) {
+        console.error("Failed to grant premium", error);
+        toast({ variant: "destructive", title: "Error", description: "Could not grant premium status." });
+    }
+  };
 
   return (
     <Card className="w-full max-w-md flex flex-col h-[90vh] sm:h-[85vh] min-h-[500px] border-border shadow-2xl shadow-primary/10">
@@ -414,11 +519,30 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
                                 <Star className="mr-2 h-4 w-4" /> Go Premium for ₹98
                             </Button>
                             <DialogDescription className="text-xs mt-2 text-center">
-                                This is a one-time simulated payment. For real payment inquiries, contact parulnirpesh@gmail.com
+                                For real payment inquiries, contact parulnirpesh@gmail.com
                             </DialogDescription>
                         </div>
                     )}
                 </div>
+
+                {user.toLowerCase() === 'nirpesh' && (
+                    <>
+                    <Separator className="my-6" />
+                    <h4 className="text-base font-semibold mb-4">Admin Panel</h4>
+                    <div className="space-y-4">
+                        <Label htmlFor="grant-premium-user" className="text-muted-foreground">Grant premium access to a user.</Label>
+                        <div className="flex items-center space-x-2">
+                            <Input
+                                id="grant-premium-user"
+                                placeholder="Enter username"
+                                value={premiumGrantUsername}
+                                onChange={(e) => setPremiumGrantUsername(e.target.value)}
+                            />
+                            <Button onClick={handleGrantPremium}>Grant Premium</Button>
+                        </div>
+                    </div>
+                    </>
+                )}
             </div>
             <DialogFooter>
               <Button onClick={handleSaveSettings} disabled={user==='Guest'}>Save Profile</Button>
@@ -476,6 +600,11 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
       </CardContent>
 
       <CardFooter className="p-4 border-t border-border flex-col items-start gap-2">
+        {isLimitReached && (
+            <div className="text-center text-sm text-destructive mb-2 p-2 bg-destructive/10 rounded-md w-full">
+                You have reached your daily message limit of {DAILY_MESSAGE_LIMIT}. Upgrade to Premium for unlimited messages.
+            </div>
+        )}
         {attachment && (
             <div className="flex items-center justify-between w-full bg-muted p-2 rounded-md text-sm">
                 <span className="truncate text-muted-foreground">Attached: {attachment.name}</span>
@@ -504,7 +633,7 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
             size="icon" 
             className="h-11 w-11 flex-shrink-0" 
             onClick={() => fileInputRef.current?.click()}
-            disabled={isLoading || !!attachment}
+            disabled={isLoading || !!attachment || isLimitReached}
           >
             <Paperclip className="h-5 w-5" />
             <span className="sr-only">Attach file</span>
@@ -514,11 +643,11 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
             placeholder="Message Robo Master..."
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            disabled={isLoading}
+            disabled={isLoading || isLimitReached}
             autoComplete="off"
             className="h-11 text-base"
           />
-          <Button type="submit" size="icon" className="h-11 w-11 flex-shrink-0" disabled={isLoading || (!input.trim() && !attachment)}>
+          <Button type="submit" size="icon" className="h-11 w-11 flex-shrink-0" disabled={isLoading || (!input.trim() && !attachment) || isLimitReached}>
             <Send className="h-5 w-5" />
             <span className="sr-only">Send</span>
           </Button>
