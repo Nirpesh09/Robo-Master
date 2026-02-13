@@ -74,9 +74,15 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
     try {
       const profiles = JSON.parse(localStorage.getItem("roboUserProfiles") || "{}");
       const userProfile = profiles[user];
+      if (user.toLowerCase() === 'nirpesh') {
+        setIsPremium(true); // Creator is always premium.
+      }
+
       if (userProfile) {
         setProfileIcon(userProfile.profileIcon || null);
-        setIsPremium(userProfile.isPremium || false);
+        if (user.toLowerCase() !== 'nirpesh') {
+          setIsPremium(userProfile.isPremium || false);
+        }
         if (user.toLowerCase() === 'nirpesh') {
           setEmoji(userProfile.emoji || '👑');
         }
@@ -391,17 +397,24 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
                 <h4 className="text-base font-semibold mb-2">Account Status</h4>
                 <div className="space-y-4">
                     {isPremium ? (
+                      user.toLowerCase() === 'nirpesh' ? (
+                        <div className="flex items-center gap-2 text-primary font-semibold p-3 bg-primary/10 rounded-lg">
+                            <BadgeCheck className="h-5 w-5" />
+                            <p>System Creator Account</p>
+                        </div>
+                      ) : (
                         <div className="flex items-center gap-2 text-green-500 font-semibold p-3 bg-green-500/10 rounded-lg">
                             <Star className="h-5 w-5" />
                             <p>You are a Premium User</p>
                         </div>
+                      )
                     ) : (
                         <div>
                              <Button onClick={handleGoPremium} className="w-full bg-gradient-to-r from-yellow-400 to-orange-500 text-white font-bold" disabled={user==='Guest'}>
-                                <Star className="mr-2 h-4 w-4" /> Go Premium
+                                <Star className="mr-2 h-4 w-4" /> Go Premium for ₹98
                             </Button>
                             <DialogDescription className="text-xs mt-2 text-center">
-                                This is a simulated feature. For real payment inquiries, contact parulnirpesh@gmail.com
+                                This is a one-time simulated payment. For real payment inquiries, contact parulnirpesh@gmail.com
                             </DialogDescription>
                         </div>
                     )}
