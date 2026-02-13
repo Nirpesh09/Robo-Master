@@ -351,22 +351,13 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
         toast({ variant: "destructive", title: "Action not allowed", description: "Please sign up to go premium." });
         return;
     }
-    try {
-      const profiles = JSON.parse(localStorage.getItem("roboUserProfiles") || "{}");
-      const userProfile = profiles[user] || {};
-      userProfile.isPremium = true;
-      profiles[user] = userProfile;
-      localStorage.setItem("roboUserProfiles", JSON.stringify(profiles));
-      setIsPremium(true);
-      toast({
-        title: "Congratulations!",
-        description: "You are now a Premium user.",
-      });
-      setIsSettingsOpen(false);
-    } catch (error) {
-      console.error("Failed to upgrade to premium", error);
-      toast({ variant: "destructive", title: "Error", description: "Could not upgrade to premium." });
-    }
+    
+    toast({
+        title: "Premium Activation",
+        description: "For payment and to activate your premium account, please contact parulnirpesh@gmail.com.",
+        duration: 9000,
+    });
+    setIsSettingsOpen(false);
   };
 
   const handleGrantPremium = () => {
@@ -662,4 +653,5 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
   );
 }
 
+    
     
