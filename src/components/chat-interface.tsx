@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useRef, useEffect } from "react";
@@ -11,7 +12,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { askAI } from "@/app/actions";
-import { Send, Bot, Paperclip, X, Cog, BadgeCheck } from "lucide-react";
+import { Send, Bot, Paperclip, X, Cog, BadgeCheck, Star } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
   Dialog,
@@ -20,6 +21,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  DialogDescription
 } from "@/components/ui/dialog";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Label } from "@/components/ui/label";
@@ -40,6 +42,10 @@ const BlueTick = () => (
   <BadgeCheck className="ml-1.5 inline-block h-5 w-5 fill-primary text-primary-foreground" />
 );
 
+const GreenTick = () => (
+  <BadgeCheck className="ml-1.5 inline-block h-5 w-5 fill-green-500 text-white" />
+);
+
 export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -55,6 +61,7 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
   const [emoji, setEmoji] = useState<string | null>(null);
   const [oldPassword, setOldPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
+  const [isPremium, setIsPremium] = useState(false);
 
 
   // Temporary state for settings dialog inputs
@@ -69,6 +76,7 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
       const userProfile = profiles[user];
       if (userProfile) {
         setProfileIcon(userProfile.profileIcon || null);
+        setIsPremium(userProfile.isPremium || false);
         if (user.toLowerCase() === 'nirpesh') {
           setEmoji(userProfile.emoji || '👑');
         }
@@ -172,6 +180,10 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
   };
 
   const handleSaveSettings = () => {
+    if (user === 'Guest') {
+        toast({ variant: "destructive", title: "Action not allowed", description: "Guests cannot save profile settings." });
+        return;
+    }
     try {
       const profiles = JSON.parse(localStorage.getItem("roboUserProfiles") || "{}");
       const userProfile = profiles[user] || {};
@@ -201,6 +213,10 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
   };
 
   const handleChangePassword = () => {
+    if (user === 'Guest') {
+        toast({ variant: "destructive", title: "Action not allowed", description: "Guests cannot change password." });
+        return;
+    }
     if (!oldPassword || !newPassword) {
       toast({
         variant: "destructive",
@@ -258,6 +274,29 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
     }
   };
 
+  const handleGoPremium = () => {
+    if (user === 'Guest') {
+        toast({ variant: "destructive", title: "Action not allowed", description: "Please sign up to go premium." });
+        return;
+    }
+    try {
+      const profiles = JSON.parse(localStorage.getItem("roboUserProfiles") || "{}");
+      const userProfile = profiles[user] || {};
+      userProfile.isPremium = true;
+      profiles[user] = userProfile;
+      localStorage.setItem("roboUserProfiles", JSON.stringify(profiles));
+      setIsPremium(true);
+      toast({
+        title: "Congratulations!",
+        description: "You are now a Premium user.",
+      });
+      setIsSettingsOpen(false);
+    } catch (error) {
+      console.error("Failed to upgrade to premium", error);
+      toast({ variant: "destructive", title: "Error", description: "Could not upgrade to premium." });
+    }
+  };
+
 
   return (
     <Card className="w-full max-w-md flex flex-col h-[90vh] sm:h-[85vh] min-h-[500px] border-border shadow-2xl shadow-primary/10">
@@ -268,18 +307,15 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
             <AvatarFallback>{user.charAt(0).toUpperCase()}</AvatarFallback>
           </Avatar>
           <div className="text-left">
-            {user.toLowerCase() === "nirpesh" ? (
-              <div>
-                <span className="text-xl font-bold">{(emoji || '') + user}</span>
-                <BlueTick />
-                <p className="text-sm text-primary font-semibold tracking-wide">System Creator</p>
-              </div>
-            ) : (
-              <p className="text-lg">
-                <span className="font-light text-muted-foreground">User:</span>{" "}
-                <span className="font-bold">{user}</span>
-              </p>
-            )}
+            <div>
+                <span className="text-xl font-bold">{(user.toLowerCase() === "nirpesh" && (emoji || '')) + user}</span>
+                {user.toLowerCase() === "nirpesh" ? <BlueTick /> : (isPremium && <GreenTick />)}
+                {user.toLowerCase() === "nirpesh" && <p className="text-sm text-primary font-semibold tracking-wide">System Creator</p>}
+                 {user !== 'Guest' && user.toLowerCase() !== "nirpesh" && (
+                    <p className="text-sm text-muted-foreground">{isPremium ? 'Premium User' : 'Standard User'}</p>
+                 )}
+                 {user === 'Guest' && <p className="text-sm text-muted-foreground">Guest User</p>}
+            </div>
           </div>
         </div>
         
@@ -289,7 +325,7 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
               <Cog className="h-5 w-5" />
             </Button>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent className="max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Settings</DialogTitle>
             </DialogHeader>
@@ -303,7 +339,7 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
                       <AvatarImage src={settings_newProfileIcon || undefined} alt={user} />
                       <AvatarFallback>{user.charAt(0).toUpperCase()}</AvatarFallback>
                     </Avatar>
-                    <Input id="profile-icon-upload" type="file" accept="image/*" onChange={handleProfileIconChange} className="text-sm file:mr-2 file:text-xs" />
+                    <Input id="profile-icon-upload" type="file" accept="image/*" onChange={handleProfileIconChange} className="text-sm file:mr-2 file:text-xs" disabled={user==='Guest'} />
                   </div>
                 </div>
                 {user.toLowerCase() === 'nirpesh' && (
@@ -320,8 +356,9 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
                   </div>
                 )}
               </div>
+
               <Separator className="my-6" />
-              <h4 className="text-base font-semibold mb-4">Change Password</h4>
+              <h4 className="text-base font-semibold mb-4">Account Security</h4>
               <div className="space-y-4">
                  <div className="space-y-2">
                   <Label htmlFor="old-password">Old Password</Label>
@@ -332,6 +369,7 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
                     onChange={(e) => setOldPassword(e.target.value)}
                     autoComplete="current-password"
                     placeholder="Current password"
+                    disabled={user==='Guest'}
                   />
                 </div>
                 <div className="space-y-2">
@@ -343,13 +381,34 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
                     onChange={(e) => setNewPassword(e.target.value)}
                     autoComplete="new-password"
                     placeholder="New password"
+                    disabled={user==='Guest'}
                   />
                 </div>
+                 <Button variant="secondary" onClick={handleChangePassword} disabled={user==='Guest'}>Change Password</Button>
               </div>
+
+              <Separator className="my-6" />
+                <h4 className="text-base font-semibold mb-2">Account Status</h4>
+                <div className="space-y-4">
+                    {isPremium ? (
+                        <div className="flex items-center gap-2 text-green-500 font-semibold p-3 bg-green-500/10 rounded-lg">
+                            <Star className="h-5 w-5" />
+                            <p>You are a Premium User</p>
+                        </div>
+                    ) : (
+                        <div>
+                             <Button onClick={handleGoPremium} className="w-full bg-gradient-to-r from-yellow-400 to-orange-500 text-white font-bold" disabled={user==='Guest'}>
+                                <Star className="mr-2 h-4 w-4" /> Go Premium
+                            </Button>
+                            <DialogDescription className="text-xs mt-2 text-center">
+                                This is a simulated feature. For real payment inquiries, contact parulnirpesh@gmail.com
+                            </DialogDescription>
+                        </div>
+                    )}
+                </div>
             </div>
             <DialogFooter>
-              <Button variant="secondary" onClick={handleChangePassword}>Change Password</Button>
-              <Button onClick={handleSaveSettings}>Save Profile</Button>
+              <Button onClick={handleSaveSettings} disabled={user==='Guest'}>Save Profile</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -451,9 +510,11 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
             <span className="sr-only">Send</span>
           </Button>
         </form>
-        <Button variant="link" className="text-muted-foreground text-xs p-0 h-auto self-center" onClick={onLogout}>
-            Logout
-        </Button>
+         {user !== 'Guest' && (
+             <Button variant="link" className="text-muted-foreground text-xs p-0 h-auto self-center" onClick={onLogout}>
+                Logout
+            </Button>
+         )}
       </CardFooter>
     </Card>
   );
