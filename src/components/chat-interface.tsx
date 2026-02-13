@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useRef, useEffect } from "react";
@@ -459,7 +458,7 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
           </Avatar>
           <div className="text-left">
             <div>
-                <span className="text-xl font-bold">{(user.toLowerCase() === "nirpesh" && (emoji || '')) + user}</span>
+                <span className="text-xl font-bold">{user.toLowerCase() === 'nirpesh' && (emoji || '')}{user}</span>
                 {user.toLowerCase() === "nirpesh" ? <BlueTick /> : (isPremium && <GreenTick />)}
                 {user.toLowerCase() === "nirpesh" && <p className="text-sm text-primary font-semibold tracking-wide">System Creator</p>}
                  {user !== 'Guest' && user.toLowerCase() !== "nirpesh" && (
