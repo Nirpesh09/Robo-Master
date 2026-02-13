@@ -71,6 +71,7 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
 
   // Admin panel state
   const [premiumGrantUsername, setPremiumGrantUsername] = useState("");
+  const [premiumRevokeUsername, setPremiumRevokeUsername] = useState("");
 
   // Temporary state for settings dialog inputs
   const [settings_newProfileIcon, setSettings_newProfileIcon] = useState<string | null>(null);
@@ -400,6 +401,53 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
     }
   };
 
+  const handleRevokePremium = () => {
+    if (!premiumRevokeUsername.trim()) {
+        toast({
+            variant: "destructive",
+            title: "Error",
+            description: "Please enter a username.",
+        });
+        return;
+    }
+    try {
+        const profiles = JSON.parse(localStorage.getItem("roboUserProfiles") || "{}");
+        const users = JSON.parse(localStorage.getItem("roboUsers") || "{}");
+        const targetUser = premiumRevokeUsername.trim();
+
+        if (!users[targetUser]) {
+             toast({
+                variant: "destructive",
+                title: "User Not Found",
+                description: `The user "${targetUser}" does not exist.`,
+            });
+            return;
+        }
+
+        const userProfile = profiles[targetUser];
+
+        if (userProfile && userProfile.isPremium) {
+            userProfile.isPremium = false;
+            profiles[targetUser] = userProfile;
+            localStorage.setItem("roboUserProfiles", JSON.stringify(profiles));
+            toast({
+                title: "Success!",
+                description: `Premium access has been revoked from ${targetUser}.`,
+            });
+        } else {
+             toast({
+                title: "Info",
+                description: `${targetUser} is not a premium user.`,
+            });
+        }
+        setPremiumRevokeUsername("");
+
+    } catch (error) {
+        console.error("Failed to revoke premium", error);
+        toast({ variant: "destructive", title: "Error", description: "Could not revoke premium status." });
+    }
+  };
+
   return (
     <Card className="w-full max-w-md flex flex-col h-[90vh] sm:h-[85vh] min-h-[500px] border-border shadow-2xl shadow-primary/10">
       <CardHeader className="flex flex-row items-center justify-between border-b border-border p-4">
@@ -521,15 +569,29 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
                     <Separator className="my-6" />
                     <h4 className="text-base font-semibold mb-4">Admin Panel</h4>
                     <div className="space-y-4">
-                        <Label htmlFor="grant-premium-user" className="text-muted-foreground">Grant premium access to a user.</Label>
-                        <div className="flex items-center space-x-2">
-                            <Input
-                                id="grant-premium-user"
-                                placeholder="Enter username"
-                                value={premiumGrantUsername}
-                                onChange={(e) => setPremiumGrantUsername(e.target.value)}
-                            />
-                            <Button onClick={handleGrantPremium}>Grant Premium</Button>
+                        <div className="space-y-2">
+                            <Label htmlFor="grant-premium-user" className="text-muted-foreground">Grant premium access to a user.</Label>
+                            <div className="flex items-center space-x-2">
+                                <Input
+                                    id="grant-premium-user"
+                                    placeholder="Enter username"
+                                    value={premiumGrantUsername}
+                                    onChange={(e) => setPremiumGrantUsername(e.target.value)}
+                                />
+                                <Button onClick={handleGrantPremium}>Grant Premium</Button>
+                            </div>
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="revoke-premium-user" className="text-muted-foreground">Revoke premium access from a user.</Label>
+                            <div className="flex items-center space-x-2">
+                                <Input
+                                    id="revoke-premium-user"
+                                    placeholder="Enter username"
+                                    value={premiumRevokeUsername}
+                                    onChange={(e) => setPremiumRevokeUsername(e.target.value)}
+                                />
+                                <Button onClick={handleRevokePremium} variant="destructive">Revoke Premium</Button>
+                            </div>
                         </div>
                     </div>
                     </>
