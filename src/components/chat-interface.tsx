@@ -46,7 +46,7 @@ const GreenTick = () => (
   <BadgeCheck className="ml-1.5 inline-block h-5 w-5 fill-green-500 text-white" />
 );
 
-const DAILY_MESSAGE_LIMIT = 5;
+const DAILY_MESSAGE_LIMIT = 25;
 
 export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -661,3 +661,5 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
     </Card>
   );
 }
+
+    
