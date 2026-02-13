@@ -5,6 +5,7 @@ import { respondToUserInput } from "@/ai/flows/respond-to-user-input";
 export async function askAI(
   userInput: string,
   username: string,
+  isPremium: boolean,
   imageDataUri?: string
 ): Promise<string> {
   if (!userInput.trim() && !imageDataUri) {
@@ -12,7 +13,7 @@ export async function askAI(
   }
 
   try {
-    const result = await respondToUserInput({ userInput, username, imageDataUri });
+    const result = await respondToUserInput({ userInput, username, isPremium, imageDataUri });
     return result.response;
   } catch (error) {
     console.error("Error connecting to AI:", error);

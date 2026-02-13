@@ -207,7 +207,7 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
     setAttachment(null);
     setIsLoading(true);
 
-    const aiResponse = await askAI(currentInput, user, currentAttachmentData);
+    const aiResponse = await askAI(currentInput, user, isPremium, currentAttachmentData);
 
     setMessages([...newMessages, { role: "ai", content: aiResponse }]);
     setIsLoading(false);
@@ -449,7 +449,7 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
   };
 
   return (
-    <Card className="w-full max-w-md flex flex-col h-[90vh] sm:h-[85vh] min-h-[500px] border-border shadow-2xl shadow-primary/10">
+    <Card className="w-full max-w-3xl flex flex-col h-[90vh] sm:h-[85vh] min-h-[500px] border-border shadow-2xl shadow-primary/10">
       <CardHeader className="flex flex-row items-center justify-between border-b border-border p-4">
         <div className="flex items-center gap-3">
           <Avatar className="h-10 w-10 border">
@@ -625,8 +625,8 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
                 <div
                   className={`max-w-[80%] rounded-lg px-4 py-3 shadow-sm ${
                     msg.role === "user"
-                      ? "bg-primary text-primary-foreground rounded-br-none"
-                      : "bg-secondary rounded-bl-none"
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-secondary"
                   }`}
                 >
                   {msg.attachmentData && (
@@ -642,7 +642,7 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
                  <div className="flex-shrink-0 grid place-items-center h-8 w-8 rounded-full bg-primary/20 text-primary">
                     <Bot size={18} />
                   </div>
-                <div className="max-w-[80%] rounded-lg px-4 py-3 bg-secondary rounded-bl-none shadow-sm">
+                <div className="max-w-[80%] rounded-lg px-4 py-3 bg-secondary shadow-sm">
                   <div className="flex items-center space-x-1.5">
                     <span className="h-2 w-2 bg-primary/70 rounded-full animate-pulse [animation-delay:-0.3s]"></span>
                     <span className="h-2 w-2 bg-primary/70 rounded-full animate-pulse [animation-delay:-0.15s]"></span>
@@ -655,7 +655,7 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
         </ScrollArea>
       </CardContent>
 
-      <CardFooter className="p-4 border-t border-border flex-col items-start gap-2">
+      <CardFooter className="p-4 flex-col items-start gap-2">
         {isLimitReached && (
             <div className="text-center text-sm text-destructive mb-2 p-2 bg-destructive/10 rounded-md w-full">
                 You have reached your daily message limit of {DAILY_MESSAGE_LIMIT}. Upgrade to Premium for unlimited messages.
@@ -674,7 +674,7 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
             e.preventDefault();
             handleSend();
           }}
-          className="flex w-full items-center space-x-2"
+          className="flex w-full items-center space-x-1 p-1 rounded-full bg-secondary"
         >
           <input
             type="file"
@@ -685,9 +685,9 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
           />
           <Button 
             type="button" 
-            variant="outline" 
+            variant="ghost" 
             size="icon" 
-            className="h-11 w-11 flex-shrink-0" 
+            className="h-10 w-10 flex-shrink-0 rounded-full" 
             onClick={() => fileInputRef.current?.click()}
             disabled={isLoading || !!attachment || isLimitReached}
           >
@@ -701,15 +701,15 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
             onChange={(e) => setInput(e.target.value)}
             disabled={isLoading || isLimitReached}
             autoComplete="off"
-            className="h-11 text-base"
+            className="h-10 text-base bg-transparent border-none focus-visible:ring-0 focus-visible:ring-offset-0"
           />
-          <Button type="submit" size="icon" className="h-11 w-11 flex-shrink-0" disabled={isLoading || (!input.trim() && !attachment) || isLimitReached}>
+          <Button type="submit" size="icon" className="h-10 w-10 flex-shrink-0 rounded-full" disabled={isLoading || (!input.trim() && !attachment) || isLimitReached}>
             <Send className="h-5 w-5" />
             <span className="sr-only">Send</span>
           </Button>
         </form>
          {user !== 'Guest' && (
-             <Button variant="link" className="text-muted-foreground text-xs p-0 h-auto self-center" onClick={onLogout}>
+             <Button variant="link" className="text-muted-foreground text-xs p-0 h-auto self-center w-full text-center mt-1" onClick={onLogout}>
                 Logout
             </Button>
          )}
