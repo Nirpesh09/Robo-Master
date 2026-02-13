@@ -655,17 +655,21 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
                         </div>
                         </>
                     )}
+                     {user !== 'Guest' && (
+                        <>
+                            <Separator className="my-6" />
+                             <Button variant="outline" className="w-full" onClick={onLogout}>
+                                <LogOut className="mr-2 h-4 w-4" />
+                                Logout
+                            </Button>
+                        </>
+                    )}
                 </div>
                 <DialogFooter>
                 <Button onClick={handleSaveSettings} disabled={user==='Guest'}>Save Profile</Button>
                 </DialogFooter>
             </DialogContent>
             </Dialog>
-            {user !== 'Guest' && (
-              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onLogout} title="Logout">
-                <LogOut className="h-5 w-5" />
-              </Button>
-            )}
         </div>
       </CardHeader>
 
