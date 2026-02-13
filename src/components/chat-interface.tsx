@@ -11,7 +11,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { askAI } from "@/app/actions";
-import { Send, Bot, Paperclip, X, Cog, BadgeCheck, Star } from "lucide-react";
+import { Send, Bot, Paperclip, X, Cog, BadgeCheck, Star, Copy, Check } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
   Dialog,
@@ -45,6 +45,63 @@ const BlueTick = () => (
 const GreenTick = () => (
   <BadgeCheck className="ml-1.5 inline-block h-5 w-5 fill-green-500 text-white" />
 );
+
+const CodeBlock = ({ code, language }: { code: string; language?: string }) => {
+    const [copied, setCopied] = useState(false);
+    const { toast } = useToast();
+
+    const handleCopy = () => {
+        navigator.clipboard.writeText(code).then(() => {
+            setCopied(true);
+            toast({ title: "Code copied to clipboard!" });
+            setTimeout(() => setCopied(false), 2000);
+        }).catch(() => {
+            toast({ variant: "destructive", title: "Failed to copy code." });
+        });
+    };
+
+    return (
+        <div className="my-2 rounded-md bg-[#0d1117] font-code text-white/90">
+            <div className="flex items-center justify-between rounded-t-md bg-zinc-800/70 px-3 py-1.5 text-xs">
+                <span className="text-zinc-400">{language || 'code'}</span>
+                <Button variant="ghost" size="icon" className="h-6 w-6 text-zinc-400 hover:bg-zinc-700 hover:text-white" onClick={handleCopy}>
+                    {copied ? <Check size={14} className="text-green-400" /> : <Copy size={14} />}
+                    <span className="sr-only">Copy code</span>
+                </Button>
+            </div>
+            <pre className="overflow-x-auto p-3 text-sm">
+                <code>{code}</code>
+            </pre>
+        </div>
+    );
+};
+
+const MessageRenderer = ({ content }: { content: string }) => {
+    const parts = content.split(/(```[\s\S]*?```)/g).filter(Boolean);
+
+    return (
+      <div>
+        {parts.map((part, index) => {
+          if (part.startsWith('```')) {
+            let codeBlock = part.slice(3, -3);
+            let language = '';
+            const firstLineEnd = codeBlock.indexOf('\n');
+
+            // Heuristic to check if the first line is a language specifier
+            if (firstLineEnd > -1 && !codeBlock.substring(0, firstLineEnd).trim().includes(' ')) {
+                language = codeBlock.substring(0, firstLineEnd).trim();
+                codeBlock = codeBlock.substring(firstLineEnd + 1);
+            }
+            
+            const code = codeBlock.trim();
+            return <CodeBlock key={index} code={code} language={language} />;
+          }
+          return <p key={index} className="whitespace-pre-wrap">{part}</p>;
+        })}
+      </div>
+    );
+};
+
 
 const DAILY_MESSAGE_LIMIT = 25;
 
@@ -458,7 +515,7 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
           </Avatar>
           <div className="text-left">
             <div>
-                <span className="text-xl font-bold">{user.toLowerCase() === 'nirpesh' && (emoji || '')}{user}</span>
+                <span className="text-xl font-bold">{user.toLowerCase() === 'nirpesh' && emoji ? emoji : ''}{user}</span>
                 {user.toLowerCase() === "nirpesh" ? <BlueTick /> : (isPremium && <GreenTick />)}
                 {user.toLowerCase() === "nirpesh" && <p className="text-sm text-primary font-semibold tracking-wide">System Creator</p>}
                  {user !== 'Guest' && user.toLowerCase() !== "nirpesh" && (
@@ -633,7 +690,11 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={msg.attachmentData} alt="user attachment" className="rounded-md mb-2 max-h-60 w-auto" />
                   )}
-                  {msg.content && <p className="whitespace-pre-wrap">{msg.content}</p>}
+                  {msg.content && (
+                    msg.role === 'ai' ? 
+                    <MessageRenderer content={msg.content} /> : 
+                    <p className="whitespace-pre-wrap">{msg.content}</p>
+                  )}
                 </div>
               </div>
             ))}
