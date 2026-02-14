@@ -526,150 +526,150 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
           </div>
         </div>
         
-        <div className="flex items-center">
+        <div className="flex items-center gap-1">
             <ThemeToggle />
-            <Dialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen}>
-            <DialogTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-8 w-8">
-                <Cog className="h-5 w-5" />
-                </Button>
-            </DialogTrigger>
-            <DialogContent className="max-h-[90vh] overflow-y-auto">
-                <DialogHeader>
-                <DialogTitle>Settings</DialogTitle>
-                </DialogHeader>
-                <div className="py-4">
-                <h4 className="text-base font-semibold mb-4">Profile</h4>
-                <div className="space-y-4">
-                    <div className="space-y-2">
-                    <Label htmlFor="profile-icon-upload">Profile Icon</Label>
-                    <div className="flex items-center gap-4">
-                        <Avatar className="h-16 w-16 border">
-                        <AvatarImage src={settings_newProfileIcon || undefined} alt={user} />
-                        <AvatarFallback>{user.charAt(0).toUpperCase()}</AvatarFallback>
-                        </Avatar>
-                        <Input id="profile-icon-upload" type="file" accept="image/*" onChange={handleProfileIconChange} className="text-sm file:mr-2 file:text-xs" disabled={user==='Guest'} />
-                    </div>
-                    </div>
-                    {user.toLowerCase() === 'nirpesh' && (
-                    <div className="space-y-2">
-                        <Label htmlFor="user-emoji">Name Emoji</Label>
-                        <Input 
-                        id="user-emoji" 
-                        value={settings_newEmoji || ''} 
-                        onChange={(e) => setSettings_newEmoji(e.target.value)}
-                        maxLength={2}
-                        placeholder="👑"
-                        className="w-24"
-                        />
-                    </div>
-                    )}
-                </div>
-
-                <Separator className="my-6" />
-                <h4 className="text-base font-semibold mb-4">Account Security</h4>
-                <div className="space-y-4">
-                    <div className="space-y-2">
-                    <Label htmlFor="old-password">Old Password</Label>
-                    <Input
-                        id="old-password"
-                        type="password"
-                        value={oldPassword}
-                        onChange={(e) => setOldPassword(e.target.value)}
-                        autoComplete="current-password"
-                        placeholder="Current password"
-                        disabled={user==='Guest'}
-                    />
-                    </div>
-                    <div className="space-y-2">
-                    <Label htmlFor="new-password">New Password</Label>
-                    <Input
-                        id="new-password"
-                        type="password"
-                        value={newPassword}
-                        onChange={(e) => setNewPassword(e.target.value)}
-                        autoComplete="new-password"
-                        placeholder="New password"
-                        disabled={user==='Guest'}
-                    />
-                    </div>
-                    <Button variant="secondary" onClick={handleChangePassword} disabled={user==='Guest'}>Change Password</Button>
-                </div>
-
-                <Separator className="my-6" />
-                    <h4 className="text-base font-semibold mb-2">Account Status</h4>
-                    <div className="space-y-4">
-                        {isPremium ? (
-                        user.toLowerCase() === 'nirpesh' ? (
-                            <div className="flex items-center gap-2 text-primary font-semibold p-3 bg-primary/10 rounded-lg">
-                                <BadgeCheck className="h-5 w-5" />
-                                <p>System Creator Account</p>
-                            </div>
-                        ) : (
-                            <div className="flex items-center gap-2 text-green-500 font-semibold p-3 bg-green-500/10 rounded-lg">
-                                <Star className="h-5 w-5" />
-                                <p>You are a Premium User</p>
-                            </div>
-                        )
-                        ) : (
-                            <div>
-                                <Button onClick={handleGoPremium} className="w-full bg-gradient-to-r from-yellow-400 to-orange-500 text-white font-bold" disabled={user==='Guest'}>
-                                    <Star className="mr-2 h-4 w-4" /> Go Premium for ₹98
-                                </Button>
-                                <DialogDescription className="text-xs mt-2 text-center">
-                                    For real payment inquiries, contact parulnirpesh@gmail.com
-                                </DialogDescription>
-                            </div>
-                        )}
-                    </div>
-
-                    {user.toLowerCase() === 'nirpesh' && (
-                        <>
-                        <Separator className="my-6" />
-                        <h4 className="text-base font-semibold mb-4">Admin Panel</h4>
-                        <div className="space-y-4">
-                            <div className="space-y-2">
-                                <Label htmlFor="grant-premium-user" className="text-muted-foreground">Grant premium access to a user.</Label>
-                                <div className="flex items-center space-x-2">
-                                    <Input
-                                        id="grant-premium-user"
-                                        placeholder="Enter username"
-                                        value={premiumGrantUsername}
-                                        onChange={(e) => setPremiumGrantUsername(e.target.value)}
-                                    />
-                                    <Button onClick={handleGrantPremium}>Grant Premium</Button>
-                                </div>
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="revoke-premium-user" className="text-muted-foreground">Revoke premium access from a user.</Label>
-                                <div className="flex items-center space-x-2">
-                                    <Input
-                                        id="revoke-premium-user"
-                                        placeholder="Enter username"
-                                        value={premiumRevokeUsername}
-                                        onChange={(e) => setPremiumRevokeUsername(e.target.value)}
-                                    />
-                                    <Button onClick={handleRevokePremium} variant="destructive">Revoke Premium</Button>
-                                </div>
-                            </div>
+            {user !== 'Guest' && (
+              <>
+                <Dialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen}>
+                  <DialogTrigger asChild>
+                    <Button variant="ghost" size="icon" className="h-8 w-8">
+                      <Cog className="h-5 w-5" />
+                      <span className="sr-only">Settings</span>
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="max-h-[90vh] overflow-y-auto">
+                    <DialogHeader>
+                      <DialogTitle>Settings</DialogTitle>
+                    </DialogHeader>
+                    <div className="py-4">
+                      <h4 className="text-base font-semibold mb-4">Profile</h4>
+                      <div className="space-y-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="profile-icon-upload">Profile Icon</Label>
+                          <div className="flex items-center gap-4">
+                            <Avatar className="h-16 w-16 border">
+                              <AvatarImage src={settings_newProfileIcon || undefined} alt={user} />
+                              <AvatarFallback>{user.charAt(0).toUpperCase()}</AvatarFallback>
+                            </Avatar>
+                            <Input id="profile-icon-upload" type="file" accept="image/*" onChange={handleProfileIconChange} className="text-sm file:mr-2 file:text-xs" disabled={user==='Guest'} />
+                          </div>
                         </div>
-                        </>
-                    )}
-                     {user !== 'Guest' && (
-                        <>
-                            <Separator className="my-6" />
-                             <Button variant="outline" className="w-full" onClick={onLogout}>
-                                <LogOut className="mr-2 h-4 w-4" />
-                                Logout
+                        {user.toLowerCase() === 'nirpesh' && (
+                          <div className="space-y-2">
+                            <Label htmlFor="user-emoji">Name Emoji</Label>
+                            <Input 
+                              id="user-emoji" 
+                              value={settings_newEmoji || ''} 
+                              onChange={(e) => setSettings_newEmoji(e.target.value)}
+                              maxLength={2}
+                              placeholder="👑"
+                              className="w-24"
+                            />
+                          </div>
+                        )}
+                      </div>
+
+                      <Separator className="my-6" />
+                      <h4 className="text-base font-semibold mb-4">Account Security</h4>
+                      <div className="space-y-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="old-password">Old Password</Label>
+                          <Input
+                            id="old-password"
+                            type="password"
+                            value={oldPassword}
+                            onChange={(e) => setOldPassword(e.target.value)}
+                            autoComplete="current-password"
+                            placeholder="Current password"
+                            disabled={user==='Guest'}
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="new-password">New Password</Label>
+                          <Input
+                            id="new-password"
+                            type="password"
+                            value={newPassword}
+                            onChange={(e) => setNewPassword(e.target.value)}
+                            autoComplete="new-password"
+                            placeholder="New password"
+                            disabled={user==='Guest'}
+                          />
+                        </div>
+                        <Button variant="secondary" onClick={handleChangePassword} disabled={user==='Guest'}>Change Password</Button>
+                      </div>
+
+                      <Separator className="my-6" />
+                      <h4 className="text-base font-semibold mb-2">Account Status</h4>
+                      <div className="space-y-4">
+                        {isPremium ? (
+                          user.toLowerCase() === 'nirpesh' ? (
+                            <div className="flex items-center gap-2 text-primary font-semibold p-3 bg-primary/10 rounded-lg">
+                              <BadgeCheck className="h-5 w-5" />
+                              <p>System Creator Account</p>
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-2 text-green-500 font-semibold p-3 bg-green-500/10 rounded-lg">
+                              <Star className="h-5 w-5" />
+                              <p>You are a Premium User</p>
+                            </div>
+                          )
+                        ) : (
+                          <div>
+                            <Button onClick={handleGoPremium} className="w-full bg-gradient-to-r from-yellow-400 to-orange-500 text-white font-bold" disabled={user==='Guest'}>
+                              <Star className="mr-2 h-4 w-4" /> Go Premium for ₹98
                             </Button>
+                            <DialogDescription className="text-xs mt-2 text-center">
+                              For real payment inquiries, contact parulnirpesh@gmail.com
+                            </DialogDescription>
+                          </div>
+                        )}
+                      </div>
+
+                      {user.toLowerCase() === 'nirpesh' && (
+                        <>
+                          <Separator className="my-6" />
+                          <h4 className="text-base font-semibold mb-4">Admin Panel</h4>
+                          <div className="space-y-4">
+                            <div className="space-y-2">
+                              <Label htmlFor="grant-premium-user" className="text-muted-foreground">Grant premium access to a user.</Label>
+                              <div className="flex items-center space-x-2">
+                                <Input
+                                  id="grant-premium-user"
+                                  placeholder="Enter username"
+                                  value={premiumGrantUsername}
+                                  onChange={(e) => setPremiumGrantUsername(e.target.value)}
+                                />
+                                <Button onClick={handleGrantPremium}>Grant Premium</Button>
+                              </div>
+                            </div>
+                            <div className="space-y-2">
+                              <Label htmlFor="revoke-premium-user" className="text-muted-foreground">Revoke premium access from a user.</Label>
+                              <div className="flex items-center space-x-2">
+                                <Input
+                                  id="revoke-premium-user"
+                                  placeholder="Enter username"
+                                  value={premiumRevokeUsername}
+                                  onChange={(e) => setPremiumRevokeUsername(e.target.value)}
+                                />
+                                <Button onClick={handleRevokePremium} variant="destructive">Revoke Premium</Button>
+                              </div>
+                            </div>
+                          </div>
                         </>
-                    )}
-                </div>
-                <DialogFooter>
-                <Button onClick={handleSaveSettings} disabled={user==='Guest'}>Save Profile</Button>
-                </DialogFooter>
-            </DialogContent>
-            </Dialog>
+                      )}
+                    </div>
+                    <DialogFooter>
+                      <Button onClick={handleSaveSettings} disabled={user==='Guest'}>Save Profile</Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onLogout}>
+                    <LogOut className="h-5 w-5" />
+                    <span className="sr-only">Logout</span>
+                </Button>
+              </>
+            )}
         </div>
       </CardHeader>
 
