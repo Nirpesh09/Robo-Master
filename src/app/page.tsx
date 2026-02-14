@@ -44,7 +44,7 @@ export default function Home() {
   }
 
   return (
-    <main className="flex flex-col items-center justify-center min-h-screen p-2 sm:p-4">
+    <main className={`flex flex-col items-center justify-center min-h-screen ${user ? 'p-0 sm:p-4' : 'p-2 sm:p-4'}`}>
       {user ? (
         <ChatInterface user={user} onLogout={handleLogout} />
       ) : (

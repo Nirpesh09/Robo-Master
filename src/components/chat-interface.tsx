@@ -506,7 +506,7 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
   };
 
   return (
-    <Card className="w-full max-w-3xl flex flex-col h-[90vh] sm:h-[85vh] min-h-[500px] border-border shadow-2xl shadow-primary/10">
+    <Card className="w-full max-w-3xl flex flex-col h-screen sm:h-[85vh] sm:rounded-lg border-0 sm:border shadow-2xl shadow-primary/10">
       <CardHeader className="flex flex-row items-center justify-between border-b border-border p-4">
         <div className="flex items-center gap-3">
           <Avatar className="h-10 w-10 border">
