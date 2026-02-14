@@ -674,7 +674,7 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
       </CardHeader>
 
       <CardContent className="flex-1 p-0 overflow-hidden">
-        <ScrollArea className="h-full" viewportRef={scrollViewportRef}>
+        <ScrollArea className="h-full" ref={scrollViewportRef}>
           <div className="space-y-6 p-4">
             {messages.map((msg, index) => (
               <div
