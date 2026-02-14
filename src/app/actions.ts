@@ -6,6 +6,7 @@ export async function askAI(
   userInput: string,
   username: string,
   isPremium: boolean,
+  isExpertMode: boolean,
   imageDataUri?: string
 ): Promise<string> {
   if (!userInput.trim() && !imageDataUri) {
@@ -13,7 +14,7 @@ export async function askAI(
   }
 
   try {
-    const result = await respondToUserInput({ userInput, username, isPremium, imageDataUri });
+    const result = await respondToUserInput({ userInput, username, isPremium, isExpertMode, imageDataUri });
     return result.response;
   } catch (error) {
     console.error("Error connecting to AI:", error);

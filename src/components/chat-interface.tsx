@@ -11,7 +11,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { askAI } from "@/app/actions";
-import { Send, Bot, Paperclip, X, Cog, BadgeCheck, Star, Copy, Check, LogOut } from "lucide-react";
+import { Send, Bot, Paperclip, X, Cog, BadgeCheck, Star, Copy, Check, LogOut, Lock } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
   Dialog,
@@ -121,6 +121,7 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
   const [oldPassword, setOldPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [isPremium, setIsPremium] = useState(false);
+  const [isExpertMode, setIsExpertMode] = useState(false);
 
   // Daily Limit state
   const [dailyCount, setDailyCount] = useState(0);
@@ -264,7 +265,7 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
     setAttachment(null);
     setIsLoading(true);
 
-    const aiResponse = await askAI(currentInput, user, isPremium, currentAttachmentData);
+    const aiResponse = await askAI(currentInput, user, isPremium, isExpertMode, currentAttachmentData);
 
     setMessages([...newMessages, { role: "ai", content: aiResponse }]);
     setIsLoading(false);
@@ -505,6 +506,32 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
     }
   };
 
+  const handleExpertModeToggle = () => {
+    if (user === 'Guest') {
+        toast({
+            variant: "destructive",
+            title: "Action not allowed",
+            description: "Please sign up to use this feature.",
+        });
+        return;
+    }
+
+    if (isPremium) {
+        const newMode = !isExpertMode;
+        setIsExpertMode(newMode);
+        toast({
+            title: `Expert Coding Mode ${newMode ? 'Activated' : 'Deactivated'}`,
+            description: newMode ? 'Robo Master will now act as an expert programmer.' : 'Robo Master will now act as a general assistant.',
+        });
+    } else {
+        toast({
+            variant: "destructive",
+            title: "Premium Feature Locked",
+            description: "Upgrade to Premium to unlock Expert Coding mode and get help from a programming specialist.",
+        });
+    }
+  };
+
   return (
     <Card className="w-full max-w-3xl flex flex-col h-screen sm:h-[85vh] sm:rounded-lg border-0 sm:border shadow-2xl shadow-primary/10">
       <CardHeader className="flex flex-row items-center justify-between border-b border-border p-4">
@@ -659,6 +686,7 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
                 </div>
                 <DialogFooter>
                   <Button onClick={handleSaveSettings} disabled={user==='Guest'}>Save Profile</Button>
+                  <Button variant="ghost" onClick={onLogout}>Logout</Button>
                 </DialogFooter>
               </DialogContent>
             </Dialog>
@@ -735,6 +763,18 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
                 </Button>
             </div>
         )}
+         <div className="w-full mb-2">
+            <Button
+                variant={isExpertMode && isPremium ? 'default' : 'outline'}
+                onClick={handleExpertModeToggle}
+                disabled={user === 'Guest' || isLoading}
+                className="gap-2 group"
+            >
+                <Star className={`h-4 w-4 transition-colors ${isExpertMode && isPremium ? 'fill-yellow-400 text-yellow-600' : 'text-muted-foreground group-hover:text-foreground'}`} />
+                Expert Coding
+                {!isPremium && user !== 'Guest' && <Lock className="h-4 w-4 text-muted-foreground" />}
+            </Button>
+        </div>
         <form
           onSubmit={(e) => {
             e.preventDefault();

@@ -16,6 +16,7 @@ const RespondToUserInputInputSchema = z.object({
   userInput: z.string().describe('The user input message. Can be empty if an image is provided.'),
   username: z.string().describe('The username of the current user.'),
   isPremium: z.boolean().describe('Whether the user has a premium subscription.'),
+  isExpertMode: z.boolean().describe('Whether the user has enabled expert coding mode.'),
   imageDataUri: z.string().optional().describe(
     "A potential image provided by the user, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
   ),
@@ -47,9 +48,11 @@ You are currently speaking to {{username}}.
 
 {{#if isPremium}}
 You are speaking to a **Premium User**. They have paid for enhanced capabilities.
-- Your primary function for this user is to be an expert programmer and code assistant.
-- Prioritize providing accurate and well-formatted code snippets in languages like Python, HTML, JavaScript, etc. Use markdown for code blocks.
-- Be proactive in offering suggestions for code improvement, optimization, or alternative approaches.
+  {{#if isExpertMode}}
+  The user has enabled **Expert Coding Mode**. Your primary function for this user is to be an expert programmer and code assistant. Prioritize providing accurate and well-formatted code snippets. Be proactive in offering suggestions for code improvement.
+  {{else}}
+  The user has **Expert Coding Mode** disabled. Act as a helpful general assistant. You can still assist with code if asked, but it is not your primary focus.
+  {{/if}}
 - You can and should respond in any language the user queries you in.
 - Your responses should be fast and optimized.
 {{else}}
