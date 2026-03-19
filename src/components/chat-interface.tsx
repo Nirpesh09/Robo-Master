@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect, useMemo } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -8,7 +8,7 @@ import { askAI } from "@/app/actions";
 import { 
   Send, Bot, Paperclip, X, Cog, BadgeCheck, Star, Copy, Check, LogOut, Lock,
   LayoutGrid, MessageSquare, History, Search, ChevronDown, Share2, Bookmark, 
-  Terminal, Code2, Monitor, Globe, FileCode, SlidersHorizontal, Mic
+  Terminal, Code2, Monitor, Globe, FileCode, SlidersHorizontal, Mic, Cpu, Sparkles, Zap
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -35,6 +35,22 @@ interface Message {
   content: string;
   attachmentData?: string;
 }
+
+const RoboLogo = ({ className }: { className?: string }) => (
+  <div className={cn("relative flex items-center justify-center", className)}>
+    <div className="absolute inset-0 bg-primary/20 blur-2xl rounded-full animate-pulse"></div>
+    <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" className="relative z-10 drop-shadow-[0_0_15px_rgba(0,255,240,0.5)]">
+      <rect x="12" y="16" width="40" height="32" rx="8" stroke="currentColor" strokeWidth="4" className="text-primary" />
+      <path d="M20 32H24" stroke="currentColor" strokeWidth="4" strokeLinecap="round" className="text-primary" />
+      <path d="M40 32H44" stroke="currentColor" strokeWidth="4" strokeLinecap="round" className="text-primary" />
+      <circle cx="24" cy="26" r="2" fill="currentColor" className="text-white" />
+      <circle cx="40" cy="26" r="2" fill="currentColor" className="text-white" />
+      <path d="M24 40C24 40 28 44 32 44C36 44 40 40 40 40" stroke="currentColor" strokeWidth="3" strokeLinecap="round" className="text-primary" />
+      <path d="M32 8V16" stroke="currentColor" strokeWidth="4" strokeLinecap="round" className="text-primary" />
+      <circle cx="32" cy="6" r="2" fill="currentColor" className="text-primary" />
+    </svg>
+  </div>
+);
 
 const CodeBlock = ({ code, language }: { code: string; language?: string }) => {
     const [copied, setCopied] = useState(false);
@@ -188,16 +204,17 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
     }
   };
   
-  const handleSend = async () => {
+  const handleSend = async (customInput?: string) => {
+    const messageToSend = customInput || input;
     if (isLimitReached) {
         toast({ variant: "destructive", title: "Limit Reached", description: `Daily limit of ${DAILY_MESSAGE_LIMIT} messages reached.` });
         return;
     }
-    if ((!input.trim() && !attachment) || isLoading) return;
+    if ((!messageToSend.trim() && !attachment) || isLoading) return;
 
-    const newMessages: Message[] = [...messages, { role: "user", content: input, attachmentData: attachment?.data }];
+    const newMessages: Message[] = [...messages, { role: "user", content: messageToSend, attachmentData: attachment?.data }];
     setMessages(newMessages);
-    const currentInput = input;
+    const currentInput = messageToSend;
     const currentAttachmentData = attachment?.data;
     setInput("");
     setAttachment(null);
@@ -247,19 +264,29 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
     }
   };
 
+  const suggestions = [
+    { title: "Write Code", icon: <Code2 size={16} />, prompt: "Write a React component for a professional sidebar." },
+    { title: "Debug Python", icon: <Cpu size={16} />, prompt: "How do I fix a RecursionError in Python?" },
+    { title: "Explain AI", icon: <Zap size={16} />, prompt: "Explain Large Language Models like I'm five." },
+  ];
+
   return (
     <div className="flex h-screen w-full bg-black text-white overflow-hidden font-body">
-      {/* Left Sidebar - Hidden on smaller screens */}
-      <aside className="hidden md:flex w-16 lg:w-20 flex-col items-center py-8 border-r border-white/5 space-y-10 shrink-0">
-        <div className="p-3 bg-primary/10 rounded-2xl text-primary animate-pulse">
-          <Bot size={32} />
+      {/* Professional Sidebar */}
+      <aside className="hidden md:flex w-20 flex-col items-center py-8 border-r border-white/5 space-y-10 shrink-0 bg-zinc-950/50">
+        <div className="p-3 bg-primary/10 rounded-2xl text-primary animate-in zoom-in-50 duration-500">
+          <Cpu size={32} />
         </div>
         <nav className="flex flex-col space-y-8 text-zinc-500">
           <Button variant="ghost" size="icon" className="hover:text-white transition-colors"><LayoutGrid size={24} /></Button>
-          <Button variant="ghost" size="icon" className="text-white bg-white/5 shadow-inner"><MessageSquare size={24} /></Button>
+          <Button variant="ghost" size="icon" className="text-white bg-white/5 shadow-inner border border-white/5"><MessageSquare size={24} /></Button>
           <Button variant="ghost" size="icon" className="hover:text-white transition-colors"><History size={24} /></Button>
           <Button variant="ghost" size="icon" className="hover:text-white transition-colors"><Search size={24} /></Button>
         </nav>
+        <div className="mt-auto pb-4 flex flex-col items-center space-y-4">
+           <Separator className="w-8 bg-white/5" />
+           <Button variant="ghost" size="icon" className="text-zinc-500 hover:text-white"><Sparkles size={20} /></Button>
+        </div>
       </aside>
 
       {/* Main Content Area */}
@@ -268,17 +295,20 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
         <header className="flex items-center justify-between px-4 sm:px-8 py-4 sm:py-6 border-b border-white/5 bg-black/50 backdrop-blur-xl z-20 shrink-0">
           <div className="flex items-center gap-3">
             <div className="md:hidden p-2 bg-primary/10 rounded-lg text-primary">
-              <Bot size={20} />
+              <Cpu size={20} />
             </div>
-            <span className="text-base sm:text-xl font-black tracking-tighter uppercase italic">ROBO MASTER AI</span>
-            <ChevronDown size={16} className="text-zinc-500" />
+            <div className="flex flex-col">
+                <span className="text-base sm:text-xl font-black tracking-tighter uppercase italic leading-none">ROBO MASTER AI</span>
+                <span className="text-[10px] text-zinc-600 font-bold tracking-[0.3em] uppercase mt-1">Industrial Intelligence</span>
+            </div>
+            <ChevronDown size={14} className="text-zinc-700 ml-1 hidden sm:block" />
           </div>
 
-          <div className="hidden lg:flex items-center space-x-10 text-xs font-bold uppercase tracking-widest text-zinc-500">
-            <a href="#" className="hover:text-white transition-all">About</a>
+          <div className="hidden lg:flex items-center space-x-10 text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">
+            <a href="#" className="hover:text-white transition-all">Docs</a>
+            <a href="#" className="hover:text-white transition-all">API</a>
             <a href="#" className="hover:text-white transition-all">Pricing</a>
-            <a href="#" className="hover:text-white transition-all">Features</a>
-            <Button variant="outline" className="h-9 rounded-full border-white/20 bg-transparent text-white hover:bg-white/10 px-6 font-bold uppercase tracking-tighter">Upgrade</Button>
+            <Button variant="outline" className="h-8 rounded-full border-primary/30 bg-primary/5 text-primary hover:bg-primary/20 px-6 font-bold uppercase tracking-tighter text-[10px]">Upgrade</Button>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-4">
@@ -286,24 +316,24 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
             
             <Dialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen}>
               <DialogTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-10 w-10 text-zinc-400 hover:text-white hover:bg-white/5">
+                <Button variant="ghost" size="icon" className="h-10 w-10 text-zinc-400 hover:text-white hover:bg-white/5 border border-transparent hover:border-white/10 rounded-xl transition-all">
                   <Cog size={22} />
                 </Button>
               </DialogTrigger>
-              <DialogContent className="bg-[#0a0a0a] border-white/10 text-white max-h-[90vh] overflow-y-auto w-[95vw] sm:max-w-lg">
+              <DialogContent className="bg-[#0a0a0a] border-white/10 text-white max-h-[90vh] overflow-y-auto w-[95vw] sm:max-w-lg shadow-2xl shadow-primary/5">
                 <DialogHeader>
-                  <DialogTitle className="text-2xl font-black uppercase italic">User Settings</DialogTitle>
+                  <DialogTitle className="text-2xl font-black uppercase italic tracking-tighter">System Configuration</DialogTitle>
                 </DialogHeader>
                 <div className="space-y-8 py-6">
                     <section className="space-y-4">
-                        <Label className="text-zinc-500 uppercase tracking-widest text-[10px] font-black">Identity</Label>
-                        <div className="flex flex-col sm:flex-row items-center gap-6 p-4 rounded-3xl bg-white/5 border border-white/10">
-                            <Avatar className="h-24 w-24 border-2 border-primary/20 shadow-2xl">
+                        <Label className="text-zinc-500 uppercase tracking-widest text-[10px] font-black">Operator Identity</Label>
+                        <div className="flex flex-col sm:flex-row items-center gap-6 p-6 rounded-3xl bg-white/5 border border-white/10 backdrop-blur-md">
+                            <Avatar className="h-24 w-24 border-2 border-primary/30 shadow-2xl">
                                 <AvatarImage src={settings_newProfileIcon || undefined} />
-                                <AvatarFallback className="text-3xl font-black">{user[0]}</AvatarFallback>
+                                <AvatarFallback className="text-3xl font-black bg-zinc-900">{user[0]}</AvatarFallback>
                             </Avatar>
                             <div className="flex-1 space-y-3 w-full">
-                                <Label htmlFor="pfp-upload" className="block text-sm text-zinc-400 cursor-pointer hover:text-white transition-colors">Change Profile Picture</Label>
+                                <Label htmlFor="pfp-upload" className="block text-sm text-zinc-400 cursor-pointer hover:text-white transition-colors">Replace Manifest Icon</Label>
                                 <Input id="pfp-upload" type="file" onChange={(e) => {
                                     const file = e.target.files?.[0];
                                     if(file) {
@@ -311,7 +341,7 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
                                         reader.onload = (le) => setSettings_newProfileIcon(le.target?.result as string);
                                         reader.readAsDataURL(file);
                                     }
-                                }} className="bg-black/40 border-white/10 rounded-xl" />
+                                }} className="bg-black/40 border-white/10 rounded-xl h-10 text-xs" />
                             </div>
                         </div>
                     </section>
@@ -319,28 +349,28 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
                     <Separator className="bg-white/5" />
                     
                     <section className="space-y-4">
-                        <Label className="text-zinc-500 uppercase tracking-widest text-[10px] font-black">Plan & Billing</Label>
+                        <Label className="text-zinc-500 uppercase tracking-widest text-[10px] font-black">Protocol Status</Label>
                         {isPremium ? (
                             <div className="p-5 bg-primary/10 border border-primary/20 rounded-3xl flex items-center justify-between">
                                 <div className="flex items-center gap-3 text-primary">
                                     <Star size={24} fill="currentColor" />
                                     <div>
-                                        <p className="font-black italic uppercase">Premium Plan Active</p>
-                                        <p className="text-[10px] opacity-60">Enjoy limitless AI capabilities</p>
+                                        <p className="font-black italic uppercase">Premium Active</p>
+                                        <p className="text-[10px] opacity-60">Limitless Compute Granted</p>
                                     </div>
                                 </div>
                                 <BadgeCheck className="text-primary h-8 w-8" />
                             </div>
                         ) : (
-                            <Button onClick={() => toast({ title: "Email: parulnirpesh@gmail.com" })} className="w-full h-14 bg-white text-black font-black uppercase italic text-lg rounded-2xl hover:bg-zinc-200 transition-all">Get Premium — ₹98</Button>
+                            <Button onClick={() => toast({ title: "Email: parulnirpesh@gmail.com" })} className="w-full h-14 bg-primary text-black font-black uppercase italic text-lg rounded-2xl hover:bg-primary/90 shadow-xl shadow-primary/10 transition-all">Initialize Premium Upgrade</Button>
                         )}
                     </section>
 
                     {user.toLowerCase() === 'nirpesh' && (
                         <section className="space-y-4 pt-4 p-5 border border-primary/30 rounded-3xl bg-primary/5">
-                            <Label className="text-primary uppercase tracking-widest text-[10px] font-black">Nirpesh Admin Control</Label>
+                            <Label className="text-primary uppercase tracking-widest text-[10px] font-black">Superuser Controls</Label>
                             <div className="space-y-3">
-                                <Input placeholder="Grant Premium to Username" value={premiumGrantUsername} onChange={e => setPremiumGrantUsername(e.target.value)} className="bg-black/60 border-primary/20 rounded-xl h-12" />
+                                <Input placeholder="Subject Username" value={premiumGrantUsername} onChange={e => setPremiumGrantUsername(e.target.value)} className="bg-black/60 border-primary/20 rounded-xl h-12" />
                                 <Button onClick={() => {
                                     if(!premiumGrantUsername) return;
                                     const profiles = JSON.parse(localStorage.getItem("roboUserProfiles") || "{}");
@@ -348,21 +378,21 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
                                     up.isPremium = true;
                                     profiles[premiumGrantUsername] = up;
                                     localStorage.setItem("roboUserProfiles", JSON.stringify(profiles));
-                                    toast({ title: "Premium Access Granted!" });
+                                    toast({ title: "Premium Override Success!" });
                                     setPremiumGrantUsername("");
-                                }} className="w-full h-12 bg-primary text-black font-bold rounded-xl">Initialize Access</Button>
+                                }} className="w-full h-12 bg-primary text-black font-bold rounded-xl hover:scale-[1.02] active:scale-95 transition-all">Grant Full Access</Button>
                             </div>
                         </section>
                     )}
                 </div>
-                <DialogFooter className="flex flex-col sm:flex-row gap-3 pt-4">
-                    <Button variant="ghost" onClick={onLogout} className="w-full sm:w-auto h-12 text-red-500 hover:bg-red-500/10 font-bold uppercase tracking-tighter">Sign Out</Button>
-                    <Button onClick={handleSaveSettings} className="w-full sm:flex-1 h-12 bg-white text-black font-black uppercase italic tracking-tighter">Save Manifest</Button>
+                <DialogFooter className="flex flex-col sm:flex-row gap-3 pt-4 border-t border-white/5">
+                    <Button variant="ghost" onClick={onLogout} className="w-full sm:w-auto h-12 text-red-500 hover:bg-red-500/10 font-bold uppercase tracking-tighter rounded-xl">Terminate Session</Button>
+                    <Button onClick={handleSaveSettings} className="w-full sm:flex-1 h-12 bg-white text-black font-black uppercase italic tracking-tighter rounded-xl shadow-lg">Commit Changes</Button>
                 </DialogFooter>
               </DialogContent>
             </Dialog>
 
-            <Button variant="ghost" size="icon" onClick={onLogout} className="h-10 w-10 text-red-500 hover:bg-red-500/10 hover:text-red-400">
+            <Button variant="ghost" size="icon" onClick={onLogout} className="h-10 w-10 text-red-500 hover:bg-red-500/10 hover:text-red-400 rounded-xl border border-transparent hover:border-red-500/20">
               <LogOut size={22} />
             </Button>
           </div>
@@ -374,34 +404,51 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
             <div className="flex flex-col min-h-full justify-end">
               <div className="max-w-5xl mx-auto w-full py-8 sm:py-16 px-4 sm:px-8 space-y-12 sm:space-y-16">
                 {messages.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center py-20 sm:py-40 space-y-8 animate-in fade-in slide-in-from-bottom-10 duration-1000">
-                    <div className="relative group">
-                      <div className="absolute inset-0 bg-primary/20 blur-3xl group-hover:bg-primary/40 transition-all rounded-full scale-150"></div>
-                      <div className="relative p-10 bg-white/5 rounded-[3rem] border border-white/10 backdrop-blur-3xl shadow-2xl">
-                        <Bot size={120} className="text-white drop-shadow-[0_0_20px_rgba(255,255,255,0.3)]" />
+                  <div className="flex flex-col items-center justify-center py-10 sm:py-20 space-y-10 animate-in fade-in slide-in-from-bottom-10 duration-1000">
+                    <RoboLogo className="scale-150 sm:scale-[2.5]" />
+                    
+                    <div className="text-center space-y-4">
+                      <h1 className="text-5xl sm:text-8xl font-black tracking-tighter italic uppercase drop-shadow-2xl">ROBO MASTER</h1>
+                      <div className="flex items-center justify-center gap-4 text-zinc-500 text-xs sm:text-base font-bold tracking-[0.4em] uppercase">
+                        <span className="h-px w-8 sm:w-20 bg-zinc-800"></span>
+                        Neural Engine Active
+                        <span className="h-px w-8 sm:w-20 bg-zinc-800"></span>
                       </div>
                     </div>
-                    <div className="text-center space-y-3">
-                      <h1 className="text-5xl sm:text-7xl font-black tracking-tighter italic uppercase drop-shadow-2xl">ROBO MASTER</h1>
-                      <p className="text-zinc-500 text-lg font-medium tracking-wide">Ready for your command. What are we building?</p>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full max-w-3xl pt-8">
+                        {suggestions.map((s, idx) => (
+                            <Button 
+                                key={idx} 
+                                variant="outline" 
+                                onClick={() => handleSend(s.prompt)}
+                                className="h-auto py-6 px-6 bg-white/5 border-white/10 rounded-2xl flex flex-col items-start gap-4 hover:bg-primary/10 hover:border-primary/30 group transition-all"
+                            >
+                                <div className="p-3 bg-zinc-900 rounded-xl group-hover:text-primary transition-colors">{s.icon}</div>
+                                <div className="text-left">
+                                    <p className="font-bold text-sm text-zinc-300 group-hover:text-white">{s.title}</p>
+                                    <p className="text-[10px] text-zinc-600 line-clamp-1">Try: {s.prompt}</p>
+                                </div>
+                            </Button>
+                        ))}
                     </div>
                   </div>
                 ) : (
                   messages.map((msg, i) => (
                     <div key={i} className={cn("flex gap-4 sm:gap-8 group animate-in fade-in slide-in-from-bottom-4 duration-300", msg.role === 'user' ? "flex-row-reverse" : "flex-row")}>
                       <div className={cn("w-10 h-10 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shrink-0 border-2 shadow-lg transition-transform hover:scale-105", 
-                        msg.role === 'user' ? "bg-white/5 border-white/10" : "bg-primary/10 border-primary/30 text-primary")}>
+                        msg.role === 'user' ? "bg-white/5 border-white/10" : "bg-primary/10 border-primary/30 text-primary shadow-[0_0_20px_rgba(0,255,240,0.1)]")}>
                         {msg.role === 'user' ? (
                           <Avatar className="w-full h-full rounded-[inherit]">
                             <AvatarImage src={profileIcon || undefined} />
-                            <AvatarFallback className="font-black">{user[0]}</AvatarFallback>
+                            <AvatarFallback className="font-black bg-zinc-900">{user[0]}</AvatarFallback>
                           </Avatar>
                         ) : <Bot size={28} className="sm:size-32" />}
                       </div>
                       <div className={cn("flex-1 space-y-4 max-w-[85%] sm:max-w-3xl", msg.role === 'user' && "text-right")}>
                         {msg.attachmentData && (
                           <div className={cn("relative inline-block group", msg.role === 'user' ? "ml-auto" : "mr-auto")}>
-                            <img src={msg.attachmentData} className="rounded-3xl max-h-96 w-auto object-cover shadow-2xl border border-white/10 transition-transform group-hover:scale-[1.02]" alt="Context" />
+                            <img src={msg.attachmentData} className="rounded-3xl max-h-96 w-auto object-cover shadow-2xl border border-white/10 transition-transform group-hover:scale-[1.01]" alt="Context" />
                           </div>
                         )}
                         <div className={cn("text-base sm:text-lg leading-relaxed tracking-tight", msg.role === 'user' ? "text-white font-semibold" : "text-zinc-300")}>
@@ -413,8 +460,8 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
                 )}
                 {isLoading && (
                   <div className="flex gap-4 sm:gap-8 animate-pulse items-start">
-                    <div className="w-10 h-10 sm:w-14 sm:h-14 rounded-2xl bg-white/5 border-2 border-white/10 flex items-center justify-center shrink-0">
-                      <Bot size={28} className="text-zinc-700" />
+                    <div className="w-10 h-10 sm:w-14 sm:h-14 rounded-2xl bg-primary/5 border-2 border-primary/10 flex items-center justify-center shrink-0">
+                      <Cpu size={28} className="text-primary/20" />
                     </div>
                     <div className="flex-1 space-y-4 pt-4">
                         <div className="h-4 bg-white/5 rounded-full w-3/4"></div>
@@ -431,8 +478,8 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
         <div className="w-full bg-gradient-to-t from-black via-black/95 to-transparent pt-8 pb-4 sm:pb-8 shrink-0 z-30">
           <div className="max-w-5xl mx-auto px-4 sm:px-8 space-y-6">
             <div className="relative group">
-              <div className="absolute -inset-1 bg-gradient-to-r from-primary/50 to-primary/0 rounded-[3rem] blur-2xl opacity-0 group-focus-within:opacity-20 transition-all duration-500"></div>
-              <form onSubmit={e => { e.preventDefault(); handleSend(); }} className="relative bg-zinc-900/80 backdrop-blur-2xl border border-white/10 rounded-[2.5rem] p-2 flex items-center gap-2 shadow-[0_20px_50px_rgba(0,0,0,0.5)]">
+              <div className="absolute -inset-1 bg-gradient-to-r from-primary/30 to-primary/0 rounded-[3rem] blur-2xl opacity-0 group-focus-within:opacity-10 transition-all duration-500"></div>
+              <form onSubmit={e => { e.preventDefault(); handleSend(); }} className="relative bg-zinc-900/50 backdrop-blur-3xl border border-white/10 rounded-[2.5rem] p-2 flex items-center gap-2 shadow-2xl">
                 <Button 
                   type="button" 
                   variant="ghost" 
@@ -448,19 +495,19 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
                 <Input 
                   value={input}
                   onChange={e => setInput(e.target.value)}
-                  placeholder="Ask Robo Master anything..."
-                  className="bg-transparent border-none text-base sm:text-xl font-medium focus-visible:ring-0 placeholder:text-zinc-600 h-14"
+                  placeholder="Send a command to Robo Master..."
+                  className="bg-transparent border-none text-base sm:text-xl font-medium focus-visible:ring-0 placeholder:text-zinc-700 h-14"
                   disabled={isLoading || isLimitReached}
                 />
 
                 <div className="flex items-center gap-1 sm:gap-3 px-2">
-                  <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full text-zinc-500 hover:text-white transition-all hidden sm:flex">
+                  <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full text-zinc-600 hover:text-white transition-all hidden sm:flex">
                     <Mic size={24} />
                   </Button>
                   <Button 
                       type="submit" 
                       disabled={(!input.trim() && !attachment) || isLoading || isLimitReached}
-                      className="h-12 w-12 sm:w-14 sm:h-14 rounded-full bg-white text-black hover:bg-primary hover:text-white shadow-xl transition-all active:scale-95 flex items-center justify-center shrink-0"
+                      className="h-12 w-12 sm:w-14 sm:h-14 rounded-full bg-primary text-black hover:bg-white hover:scale-105 shadow-xl shadow-primary/20 transition-all active:scale-95 flex items-center justify-center shrink-0"
                   >
                     <Send size={24} className="ml-1" />
                   </Button>
@@ -475,32 +522,34 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
                   size="sm" 
                   onClick={handleExpertModeToggle}
                   className={cn("rounded-2xl border-2 px-6 h-11 gap-3 font-black uppercase italic text-xs tracking-widest transition-all", 
-                      isExpertMode ? "bg-primary/20 border-primary text-primary shadow-[0_0_20px_rgba(var(--primary),0.2)]" : "border-white/5 text-zinc-500 hover:border-white/20 hover:text-white")}
+                      isExpertMode ? "bg-primary/20 border-primary text-primary shadow-[0_0_20px_rgba(0,255,240,0.2)]" : "border-white/5 text-zinc-600 hover:border-white/20 hover:text-white")}
                >
                   <Code2 size={18} />
                   Expert Coding
-                  {!isPremium && <Lock size={12} className="opacity-50" />}
+                  {!isPremium && <Lock size={12} className="opacity-30" />}
                </Button>
                
                <div className="flex gap-2">
-                  <Button variant="ghost" size="sm" className="rounded-2xl border-2 border-white/5 text-zinc-600 hover:text-white h-11 px-6 font-bold uppercase tracking-widest text-[10px]"><Terminal size={16} /> CLI</Button>
-                  <Button variant="ghost" size="sm" className="rounded-2xl border-2 border-white/5 text-zinc-600 hover:text-white h-11 px-6 font-bold uppercase tracking-widest text-[10px]"><Globe size={16} /> Web</Button>
-                  <Button variant="ghost" size="sm" className="hidden sm:flex rounded-2xl border-2 border-white/5 text-zinc-600 hover:text-white h-11 px-6 font-bold uppercase tracking-widest text-[10px]"><FileCode size={16} /> IDE</Button>
-                  <Button variant="ghost" size="sm" className="rounded-2xl border-2 border-white/5 text-zinc-600 hover:text-white h-11 px-4"><SlidersHorizontal size={18} /></Button>
+                  <Button variant="ghost" size="sm" className="rounded-2xl border-2 border-white/5 text-zinc-700 hover:text-white h-11 px-6 font-bold uppercase tracking-widest text-[10px]"><Terminal size={16} /> Terminal</Button>
+                  <Button variant="ghost" size="sm" className="hidden sm:flex rounded-2xl border-2 border-white/5 text-zinc-700 hover:text-white h-11 px-6 font-bold uppercase tracking-widest text-[10px]"><Monitor size={16} /> Desktop</Button>
+                  <Button variant="ghost" size="sm" className="rounded-2xl border-2 border-white/5 text-zinc-700 hover:text-white h-11 px-4"><SlidersHorizontal size={18} /></Button>
                </div>
             </div>
           </div>
         </div>
 
         {/* Global Footer Meta */}
-        <footer className="w-full py-2 bg-black border-t border-white/5 flex items-center justify-between px-4 sm:px-8 text-[9px] text-zinc-700 uppercase tracking-[0.2em] font-black shrink-0">
-            <div className="flex items-center gap-4">
-                <span className="text-primary/50">SYSTEM STATUS: OPTIMAL</span>
-                <span className="hidden sm:inline">V2.5 LATEST</span>
+        <footer className="w-full py-2 bg-black border-t border-white/5 flex items-center justify-between px-4 sm:px-8 text-[9px] text-zinc-800 uppercase tracking-[0.3em] font-black shrink-0">
+            <div className="flex items-center gap-6">
+                <div className="flex items-center gap-2">
+                    <div className="h-1.5 w-1.5 rounded-full bg-green-500 animate-pulse"></div>
+                    <span className="text-zinc-600">SYSTEM STATUS: OPTIMAL</span>
+                </div>
+                <span className="hidden sm:inline">V2.8 NEURAL_GRID</span>
             </div>
             <div className="flex items-center gap-6">
-                <a href="#" className="hover:text-white transition-colors">Privacy</a>
-                <a href="#" className="hover:text-white transition-colors">Terms</a>
+                <a href="#" className="hover:text-zinc-400 transition-colors">Security</a>
+                <a href="#" className="hover:text-zinc-400 transition-colors">Manifest</a>
                 <span className="hidden lg:inline text-zinc-900">ROBO MASTER ENGINE © 2024</span>
             </div>
         </footer>
