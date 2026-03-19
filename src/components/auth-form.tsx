@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -12,15 +12,15 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { useAuth } from "@/firebase";
+import { useAuth, useFirestore } from "@/firebase";
 import { 
   signInWithPopup, 
-  GoogleAuthProvider, 
-  signInWithEmailAndPassword, 
-  createUserWithEmailAndPassword 
+  GoogleAuthProvider,
+  User
 } from "firebase/auth";
+import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
+import { ShieldAlert, Lock, Fingerprint } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { ShieldAlert, Globe, Mail } from "lucide-react";
 
 const GoogleIcon = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -31,75 +31,129 @@ const GoogleIcon = () => (
   </svg>
 );
 
+type AuthStep = "LOGIN" | "INITIALIZE_SECURITY";
+
 export function AuthForm() {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [step, setStep] = useState<AuthStep>("LOGIN");
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [securityToken, setSecurityToken] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [isSignUp, setIsSignUp] = useState(false);
   const [errorDetails, setErrorDetails] = useState<{title: string, message: string} | null>(null);
+  
   const { toast } = useToast();
   const auth = useAuth();
+  const db = useFirestore();
 
   const handleGoogleSignIn = async () => {
     setIsLoading(true);
     setErrorDetails(null);
     const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: 'select_account' });
     
     try {
       const result = await signInWithPopup(auth, provider);
-      const isCreator = result.user.email === 'parulnirpesh@gmail.com';
-      toast({ 
-        title: isCreator ? "Welcome Home, Creator" : "Authorized", 
-        description: isCreator ? "Full administrative control granted." : "System access granted via Google." 
-      });
+      const user = result.user;
+      
+      // Check if user has a profile with a security token
+      const userDoc = await getDoc(doc(db, "userProfiles", user.uid));
+      
+      if (userDoc.exists() && userDoc.data().securityToken) {
+        toast({ title: "Authorized", description: "Neural connection established." });
+      } else {
+        setCurrentUser(user);
+        setStep("INITIALIZE_SECURITY");
+        // Pre-fill for creator if needed, but usually we want them to enter it
+        if (user.email === 'parulnirpesh@gmail.com') {
+          setSecurityToken(""); // User will enter Nirpesh099
+        }
+      }
     } catch (error: any) {
       console.error("Auth Error:", error);
-      if (error.code === 'auth/operation-not-allowed') {
-        setErrorDetails({
-          title: "Google Sign-In Disabled",
-          message: "Please enable 'Google' as a sign-in provider in the Firebase Console (Build > Authentication > Sign-in method)."
-        });
-      } else {
-        toast({ 
-          variant: "destructive", 
-          title: "Connection Failed", 
-          description: error.message 
-        });
-      }
+      toast({ variant: "destructive", title: "Connection Failed", description: error.message });
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleEmailAuth = async () => {
-    if (!email || !password) {
-      toast({ variant: "destructive", title: "Missing Data", description: "All fields are required." });
-      return;
-    }
+  const handleInitializeSecurity = async () => {
+    if (!currentUser || !securityToken) return;
+    
     setIsLoading(true);
-    setErrorDetails(null);
     try {
-      if (isSignUp) {
-        await createUserWithEmailAndPassword(auth, email, password);
-        toast({ title: "Success", description: "New operator account initialized." });
-      } else {
-        await signInWithEmailAndPassword(auth, email, password);
-        toast({ title: "Authorized", description: "Manual access sequence complete." });
+      const isCreator = currentUser.email === 'parulnirpesh@gmail.com';
+      
+      // Enforce Nirpesh099 for the creator if that's the rule
+      if (isCreator && securityToken !== 'Nirpesh099') {
+          toast({ variant: "destructive", title: "Access Denied", description: "Incorrect creator security token." });
+          setIsLoading(false);
+          return;
       }
+
+      await setDoc(doc(db, "userProfiles", currentUser.uid), {
+        id: currentUser.uid,
+        username: currentUser.displayName || "Explorer",
+        email: currentUser.email,
+        securityToken: securityToken,
+        isCreator: isCreator,
+        createdAt: serverTimestamp(),
+      });
+
+      toast({ 
+        title: isCreator ? "Welcome Home, Master Creator" : "Security Initialized", 
+        description: "Your neural profile is now active." 
+      });
+      
+      // Refresh to enter chat
+      window.location.reload();
     } catch (error: any) {
-      if (error.code === 'auth/operation-not-allowed') {
-        setErrorDetails({
-          title: "Email/Password Disabled",
-          message: "Please enable 'Email/Password' as a sign-in provider in the Firebase Console (Build > Authentication > Sign-in method)."
-        });
-      } else {
-        toast({ variant: "destructive", title: "Auth Error", description: error.message });
-      }
+      toast({ variant: "destructive", title: "Setup Failed", description: error.message });
     } finally {
       setIsLoading(false);
     }
   };
+
+  if (step === "INITIALIZE_SECURITY") {
+    return (
+      <div className="w-full max-w-md px-4 py-8 animate-in fade-in zoom-in-95 duration-500">
+        <Card className="border-primary/20 bg-zinc-950/80 backdrop-blur-3xl shadow-[0_0_80px_rgba(0,255,240,0.15)] rounded-[2.5rem] overflow-hidden border-2">
+          <CardHeader className="text-center pt-12 pb-6 space-y-4">
+            <div className="mx-auto w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/30 animate-pulse">
+                <Lock className="text-primary h-8 w-8" />
+            </div>
+            <CardTitle className="text-3xl font-black italic tracking-tighter text-primary uppercase leading-none">
+              INITIALIZE SECURITY
+            </CardTitle>
+            <CardDescription className="text-zinc-500 font-bold uppercase tracking-[0.2em] text-[10px]">
+              Set your unique Neural Access Token
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6 pb-12">
+            <div className="space-y-4">
+               <div className="relative">
+                 <Fingerprint className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-700 h-5 w-5" />
+                 <Input
+                    type="password"
+                    placeholder="Enter Security Token"
+                    value={securityToken}
+                    onChange={(e) => setSecurityToken(e.target.value)}
+                    className="bg-white/5 border-white/10 rounded-xl h-14 pl-12 text-zinc-300 focus:ring-primary/20 placeholder:text-zinc-800 font-code text-xl"
+                  />
+               </div>
+               <p className="text-[9px] text-zinc-600 text-center font-bold uppercase tracking-widest italic">
+                  This token is required for all future neural commands
+               </p>
+               <Button 
+                className="w-full h-14 rounded-xl bg-primary text-black font-black uppercase italic tracking-tighter hover:bg-white transition-all shadow-xl shadow-primary/20" 
+                onClick={handleInitializeSecurity}
+                disabled={isLoading || !securityToken}
+              >
+                Establish Neural Link
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full max-w-md px-4 py-8 animate-in fade-in zoom-in-95 duration-500">
@@ -112,75 +166,34 @@ export function AuthForm() {
             Neural Intelligence System
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-6">
+        <CardContent className="space-y-8 pb-12">
           {errorDetails && (
-            <Alert variant="destructive" className="bg-red-500/10 border-red-500/50 text-red-200 rounded-2xl animate-in slide-in-from-top-2">
+            <Alert variant="destructive" className="bg-red-500/10 border-red-500/50 text-red-200 rounded-2xl">
               <ShieldAlert className="h-5 w-5" />
               <AlertTitle className="font-black uppercase tracking-widest text-xs mb-1">{errorDetails.title}</AlertTitle>
-              <AlertDescription className="text-[11px] leading-relaxed opacity-90">
-                {errorDetails.message}
-              </AlertDescription>
+              <AlertDescription className="text-[11px] opacity-90">{errorDetails.message}</AlertDescription>
             </Alert>
           )}
 
-          <Button 
-            variant="outline" 
-            className="w-full h-14 rounded-2xl border-white/10 bg-white/5 hover:bg-white/10 text-white font-bold gap-3 transition-all active:scale-95" 
-            onClick={handleGoogleSignIn}
-            disabled={isLoading}
-          >
-            <GoogleIcon />
-            Continue with Google
-          </Button>
-
-          <div className="relative">
-            <div className="absolute inset-0 flex items-center">
-              <span className="w-full border-t border-white/5" />
-            </div>
-            <div className="relative flex justify-center text-[10px] uppercase font-black tracking-[0.2em]">
-              <span className="bg-[#09090b] px-4 text-zinc-700 italic">Manual Override</span>
-            </div>
-          </div>
-
           <div className="space-y-4">
-            <div className="space-y-2">
-              <Input
-                type="email"
-                placeholder="Network ID (Email)"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="bg-white/5 border-white/10 rounded-xl h-12 text-zinc-300 focus:ring-primary/20 placeholder:text-zinc-700"
-              />
-              <Input
-                type="password"
-                placeholder="Security Token"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="bg-white/5 border-white/10 rounded-xl h-12 text-zinc-300 focus:ring-primary/20 placeholder:text-zinc-700"
-              />
-            </div>
-            
-            <Button 
-              className="w-full h-12 rounded-xl bg-primary text-black font-black uppercase italic tracking-tighter hover:bg-white transition-all shadow-xl shadow-primary/10" 
-              onClick={handleEmailAuth}
-              disabled={isLoading}
-            >
-              {isSignUp ? "Initialize Protocol" : "Authorize Access"}
-            </Button>
-            
-            <Button 
-              variant="link" 
-              className="w-full text-zinc-600 hover:text-white text-[10px] font-black uppercase tracking-widest transition-colors"
-              onClick={() => setIsSignUp(!isSignUp)}
-            >
-              {isSignUp ? "Already Registered? Login" : "Register New Operator"}
-            </Button>
+              <Button 
+                variant="outline" 
+                className="w-full h-16 rounded-2xl border-white/10 bg-white/5 hover:bg-white/10 text-white font-bold gap-3 transition-all active:scale-95" 
+                onClick={handleGoogleSignIn}
+                disabled={isLoading}
+              >
+                <GoogleIcon />
+                Continue with Google
+              </Button>
+              <p className="text-center text-[9px] text-zinc-700 font-black uppercase tracking-[0.3em] px-8">
+                By entering you agree to neural synchronization protocols
+              </p>
           </div>
         </CardContent>
       </Card>
       
       <p className="mt-8 text-center text-[8px] text-zinc-800 font-black uppercase tracking-[0.3em]">
-        Encrypted Session Protocol v2.9 // Ready for Deployment
+        Encrypted Session Protocol v3.1 // Ready for Deployment
       </p>
     </div>
   );

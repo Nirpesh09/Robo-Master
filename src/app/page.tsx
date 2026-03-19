@@ -1,15 +1,41 @@
 
 "use client";
 
+import { useState, useEffect } from "react";
 import { AuthForm } from "@/components/auth-form";
 import { ChatInterface } from "@/components/chat-interface";
-import { useUser } from "@/firebase";
+import { useUser, useFirestore } from "@/firebase";
 import { Skeleton } from "@/components/ui/skeleton";
+import { doc, getDoc } from "firebase/firestore";
 
 export default function Home() {
   const { user, isUserLoading } = useUser();
+  const db = useFirestore();
+  const [isProfileLoading, setIsProfileLoading] = useState(true);
+  const [hasProfile, setHasProfile] = useState(false);
 
-  if (isUserLoading) {
+  useEffect(() => {
+    async function checkProfile() {
+      if (user) {
+        setIsProfileLoading(true);
+        try {
+          const userDoc = await getDoc(doc(db, "userProfiles", user.uid));
+          setHasProfile(userDoc.exists() && !!userDoc.data().securityToken);
+        } catch (error) {
+          console.error("Profile check failed:", error);
+          setHasProfile(false);
+        } finally {
+          setIsProfileLoading(false);
+        }
+      } else {
+        setIsProfileLoading(false);
+        setHasProfile(false);
+      }
+    }
+    checkProfile();
+  }, [user, db]);
+
+  if (isUserLoading || (user && isProfileLoading)) {
     return (
       <main className="flex flex-col items-center justify-center min-h-screen p-2 sm:p-4 bg-black">
         <div className="w-full max-w-md space-y-4">
@@ -27,7 +53,7 @@ export default function Home() {
 
   return (
     <main className="flex flex-col min-h-screen bg-black">
-      {user ? (
+      {user && hasProfile ? (
         <ChatInterface user={user.displayName || user.email || "Explorer"} />
       ) : (
         <div className="flex-1 flex items-center justify-center p-4">

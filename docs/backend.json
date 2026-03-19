@@ -9,7 +9,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the UserProfile entity."
+          "description": "Unique identifier for the UserProfile entity (UID)."
         },
         "username": {
           "type": "string",
@@ -20,29 +20,25 @@
           "description": "The email address associated with the user's account.",
           "format": "email"
         },
-        "externalAuthId": {
+        "securityToken": {
           "type": "string",
-          "description": "Unique identifier provided by an external authentication system (e.g., Google Sign-in) to link to this user profile."
+          "description": "The custom system password (Security Token) set by the user."
         },
         "isCreator": {
           "type": "boolean",
-          "description": "Flag indicating if this user is the system creator, 'Nirpesh', granting special UI recognition."
+          "description": "Flag indicating if this user is the system creator."
         },
         "createdAt": {
           "type": "string",
           "description": "Timestamp when the user profile was created.",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "description": "Timestamp when the user profile was last updated.",
           "format": "date-time"
         }
       },
       "required": [
         "id",
         "username",
-        "externalAuthId",
+        "email",
+        "securityToken",
         "isCreator",
         "createdAt"
       ]
@@ -51,28 +47,19 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "ChatSession",
       "type": "object",
-      "description": "Represents a single conversation session between a user and the Robo Master AI.",
+      "description": "Represents a single conversation session.",
       "properties": {
         "id": {
-          "type": "string",
-          "description": "Unique identifier for the ChatSession entity."
+          "type": "string"
         },
         "userId": {
-          "type": "string",
-          "description": "Reference to the UserProfile who owns this chat session. (Relationship: UserProfile 1:N ChatSession)"
+          "type": "string"
         },
         "title": {
-          "type": "string",
-          "description": "A short, descriptive title for the chat session, e.g., 'My first conversation' or 'Help with coding'."
+          "type": "string"
         },
         "createdAt": {
           "type": "string",
-          "description": "Timestamp when the chat session was initiated.",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "description": "Timestamp when the chat session was last updated (e.g., new message added).",
           "format": "date-time"
         }
       },
@@ -82,49 +69,12 @@
         "title",
         "createdAt"
       ]
-    },
-    "Message": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Message",
-      "type": "object",
-      "description": "Represents a single message within a chat session, either from the user or the AI.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Message entity."
-        },
-        "chatSessionId": {
-          "type": "string",
-          "description": "Reference to the ChatSession this message belongs to. (Relationship: ChatSession 1:N Message)"
-        },
-        "senderType": {
-          "type": "string",
-          "description": "Indicates whether the message was sent by the 'user' or the 'ai'."
-        },
-        "content": {
-          "type": "string",
-          "description": "The actual text content of the message."
-        },
-        "timestamp": {
-          "type": "string",
-          "description": "Timestamp when the message was created or sent.",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "chatSessionId",
-        "senderType",
-        "content",
-        "timestamp"
-      ]
     }
   },
   "auth": {
     "providers": [
-      "password",
       "google.com",
-      "anonymous"
+      "password"
     ]
   },
   "firestore": {
@@ -136,13 +86,7 @@
           "schema": {
             "$ref": "#/backend/entities/UserProfile"
           },
-          "description": "Stores individual user profiles.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique ID of the user."
-            }
-          ]
+          "description": "Stores individual user profiles."
         }
       }
     ]
