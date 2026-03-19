@@ -29,14 +29,14 @@ export default function Home() {
   
   if (!hydrated) {
     return (
-      <main className="flex flex-col items-center justify-center min-h-screen p-2 sm:p-4">
+      <main className="flex flex-col items-center justify-center min-h-screen p-2 sm:p-4 bg-black">
         <div className="w-full max-w-md space-y-4">
-            <Skeleton className="h-12 w-1/2 mx-auto" />
-            <Skeleton className="h-8 w-3/4 mx-auto" />
+            <Skeleton className="h-12 w-1/2 mx-auto bg-white/5" />
+            <Skeleton className="h-8 w-3/4 mx-auto bg-white/5" />
             <div className="pt-4 space-y-4">
-              <Skeleton className="h-10 w-full" />
-              <Skeleton className="h-10 w-full" />
-              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-10 w-full bg-white/5" />
+              <Skeleton className="h-10 w-full bg-white/5" />
+              <Skeleton className="h-12 w-full bg-white/5" />
             </div>
         </div>
       </main>
@@ -44,11 +44,13 @@ export default function Home() {
   }
 
   return (
-    <main className={`flex flex-col items-center justify-center min-h-screen ${user ? 'p-0 sm:p-4' : 'p-2 sm:p-4'}`}>
+    <main className="flex flex-col min-h-screen bg-black">
       {user ? (
         <ChatInterface user={user} onLogout={handleLogout} />
       ) : (
-        <AuthForm onLogin={handleLogin} />
+        <div className="flex-1 flex items-center justify-center p-4">
+          <AuthForm onLogin={handleLogin} />
+        </div>
       )}
     </main>
   );
