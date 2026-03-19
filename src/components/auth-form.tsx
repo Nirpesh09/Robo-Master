@@ -19,6 +19,8 @@ import {
   signInWithEmailAndPassword, 
   createUserWithEmailAndPassword 
 } from "firebase/auth";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { ShieldAlert } from "lucide-react";
 
 const GoogleIcon = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -34,11 +36,13 @@ export function AuthForm() {
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isSignUp, setIsSignUp] = useState(false);
+  const [errorDetails, setErrorDetails] = useState<string | null>(null);
   const { toast } = useToast();
   const auth = useAuth();
 
   const handleGoogleSignIn = async () => {
     setIsLoading(true);
+    setErrorDetails(null);
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
     
@@ -47,14 +51,13 @@ export function AuthForm() {
       toast({ title: "Authorized", description: "System access granted via Google." });
     } catch (error: any) {
       console.error("Auth Error:", error);
-      let message = error.message;
       if (error.code === 'auth/operation-not-allowed') {
-        message = "Google Sign-In is not enabled. Please go to the Firebase Console and enable 'Google' under Authentication -> Sign-in method.";
+        setErrorDetails("Google Sign-In is not enabled. Go to Firebase Console -> Authentication -> Sign-in method and enable 'Google'.");
       }
       toast({ 
         variant: "destructive", 
         title: "Connection Failed", 
-        description: message 
+        description: error.message 
       });
     } finally {
       setIsLoading(false);
@@ -63,10 +66,11 @@ export function AuthForm() {
 
   const handleEmailAuth = async () => {
     if (!email || !password) {
-      toast({ variant: "destructive", title: "Missing Data", description: "All fields are required for manual override." });
+      toast({ variant: "destructive", title: "Missing Data", description: "All fields are required." });
       return;
     }
     setIsLoading(true);
+    setErrorDetails(null);
     try {
       if (isSignUp) {
         await createUserWithEmailAndPassword(auth, email, password);
@@ -76,11 +80,10 @@ export function AuthForm() {
         toast({ title: "Authorized", description: "Manual access sequence complete." });
       }
     } catch (error: any) {
-      let message = error.message;
       if (error.code === 'auth/operation-not-allowed') {
-        message = "Email/Password login is not enabled. Please go to the Firebase Console and enable 'Email/Password' under Authentication -> Sign-in method.";
+        setErrorDetails("Email/Password login is disabled. Enable it in the Firebase Console under Authentication -> Sign-in method.");
       }
-      toast({ variant: "destructive", title: "Auth Error", description: message });
+      toast({ variant: "destructive", title: "Auth Error", description: error.message });
     } finally {
       setIsLoading(false);
     }
@@ -97,6 +100,16 @@ export function AuthForm() {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
+        {errorDetails && (
+          <Alert variant="destructive" className="bg-red-500/10 border-red-500/50 text-red-200">
+            <ShieldAlert className="h-4 w-4" />
+            <AlertTitle className="font-bold uppercase tracking-widest text-xs">Configuration Required</AlertTitle>
+            <AlertDescription className="text-xs mt-1 leading-relaxed">
+              {errorDetails}
+            </AlertDescription>
+          </Alert>
+        )}
+
         <Button 
           variant="outline" 
           className="w-full h-14 rounded-2xl border-white/10 bg-white/5 hover:bg-white/10 text-white font-bold gap-3 transition-all active:scale-95" 
