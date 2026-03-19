@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "UserProfile": {
@@ -122,6 +123,7 @@
   "auth": {
     "providers": [
       "password",
+      "google.com",
       "anonymous"
     ]
   },
@@ -134,76 +136,15 @@
           "schema": {
             "$ref": "#/backend/entities/UserProfile"
           },
-          "description": "Stores individual user profiles. Access is restricted to the user whose ID matches '{userId}'. The '{userId}' in the path should correspond to 'request.auth.uid' from Firebase Authentication (e.g., Google Sign-in UIDs) and matches the 'id' and 'externalAuthId' fields within the document. This structure ensures primary authorization independence for UserProfile documents.",
+          "description": "Stores individual user profiles.",
           "params": [
             {
               "name": "userId",
-              "description": "The unique ID of the user, corresponding to Firebase Authentication's 'request.auth.uid'."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/userProfiles/{userId}/chatSessions/{chatSessionId}",
-        "definition": {
-          "entityName": "ChatSession",
-          "schema": {
-            "$ref": "#/backend/entities/ChatSession"
-          },
-          "description": "Stores individual chat sessions belonging to a specific user. The '{userId}' in the path ensures that only the authenticated user matching this ID can access their own chat sessions. This hierarchical structure provides strong authorization independence, as the 'userId' is directly available in the path, eliminating the need for 'get()' operations in security rules to check parent ownership. Listing chat sessions for a user is a secure QAP.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique ID of the user who owns the chat session."
-            },
-            {
-              "name": "chatSessionId",
-              "description": "The unique ID of the chat session."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/userProfiles/{userId}/chatSessions/{chatSessionId}/messages/{messageId}",
-        "definition": {
-          "entityName": "Message",
-          "schema": {
-            "$ref": "#/backend/entities/Message"
-          },
-          "description": "Stores individual messages within a specific chat session, belonging to a particular user. The '{userId}' and '{chatSessionId}' wildcards in the path provide complete authorization context, allowing security rules to verify user ownership without any 'get()' calls to parent documents. This ensures authorization independence and supports secure QAPs for listing messages within a chat session.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique ID of the user who owns the chat session and messages."
-            },
-            {
-              "name": "chatSessionId",
-              "description": "The unique ID of the chat session to which the message belongs."
-            },
-            {
-              "name": "messageId",
-              "description": "The unique ID of the message."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/creator_roles/{creatorId}",
-        "definition": {
-          "entityName": "CreatorRole",
-          "schema": {
-            "$ref": "#/backend/entities/CreatorRole"
-          },
-          "description": "A dedicated collection for managing system creator roles. A document's existence at '/creator_roles/{creatorId}' indicates that the user with 'request.auth.uid == creatorId' has creator privileges. This adheres to the 'Existence over Content' DBAC principle for robust, debuggable security rules, separating role-based access from user profile data. It allows for secure listing or special access patterns for the creator without complex lookups.",
-          "params": [
-            {
-              "name": "creatorId",
-              "description": "The unique ID of a user designated as a system creator, matching their Firebase Authentication 'request.auth.uid'."
+              "description": "The unique ID of the user."
             }
           ]
         }
       }
-    ],
-    "reasoning": "The recommended Firestore structure for RoboMasterAI prioritizes security, scalability, and debuggability by strictly adhering to the core design principles, especially Authorization Independence and Structural Segregation.\n\n**Authorization Independence via Denormalization:**\nThis design achieves authorization independence by employing a hierarchical path structure for user-owned data. For instance:\n*   `/userProfiles/{userId}`: The `userId` in the path directly corresponds to `request.auth.uid`. No parent document lookup (`get()`) is needed to determine ownership.\n*   `/userProfiles/{userId}/chatSessions/{chatSessionId}`: The `userId` is available as a wildcard in the path. Security rules can check `request.auth.uid == userId` directly, eliminating the need to `get()` the parent `UserProfile` document to ascertain chat session ownership.\n*   `/userProfiles/{userId}/chatSessions/{chatSessionId}/messages/{messageId}`: Similarly, both `userId` and `chatSessionId` are present in the path. This allows rules to verify ownership (`request.auth.uid == userId`) and context (`chatSessionId`) without any `get()` calls to either the `ChatSession` or `UserProfile` parent documents. \n\nThis strategy ensures that every document contains or has its authorization context directly accessible through its path, making security rules simple, atomic, and highly performant. This also enables atomic creation of parent/child documents.\n\n**QAPs (Rules are not Filters):**\nThe structural segregation and path-based ownership greatly facilitate secure `list` operations (Query Against Paths).\n*   **User Profiles (`/userProfiles/{userId}`):** A user can only `get` their own profile (`read: if request.auth.uid == userId`). For system creators, a separate `creator_roles` collection allows for a secure `list` operation (`list: if exists(/databases/$(database)/documents/creator_roles/$(request.auth.uid));`), ensuring that only authorized creators can view all profiles without exposing data to unauthorized users.\n*   **Chat Sessions (`/userProfiles/{userId}/chatSessions/{chatSessionId}`):** Users can securely `list` their own chat sessions (`list: if request.auth.uid == userId;`). The `userId` in the path inherently filters the query results to only return documents owned by the authenticated user, thus satisfying the QAP principle without relying on client-side filtering or insecure server-side filtering.\n*   **Messages (`/userProfiles/{userId}/chatSessions/{chatSessionId}/messages/{messageId}`):** Similarly, users can `list` messages within their own chat sessions securely (`list: if request.auth.uid == userId;`). The path guarantees that only messages belonging to the authenticated user's specific chat session are returned.\n\n**Structural Segregation and Access Modeling:**\nEach collection and subcollection (`userProfiles`, `chatSessions`, `messages`, `creator_roles`) has a homogeneous security posture. User profiles are private to their owners, chat sessions are private to the user, and messages are private to the chat session owner. The `creator_roles` collection is dedicated solely to defining system-wide creator access, using the 'Existence over Content' principle for DBAC. This separation prevents complex rules that try to handle multiple access patterns within a single collection.\n\n**Google Sign-in / Login System:**\nThe `UserProfile` entity includes an `externalAuthId` field, specifically designed to store the unique `uid` provided by Firebase Authentication, which supports various providers including Google Sign-in. When a user authenticates, their `request.auth.uid` will be used as their `userId` in the document path and stored in the `id` and `externalAuthId` fields within their `UserProfile` document. The `isCreator` flag in the `UserProfile` is retained for UI recognition, while the `creator_roles` collection provides robust, DBAC-compliant authorization for creator-specific security rules."
+    ]
   }
 }

@@ -1,33 +1,15 @@
+
 "use client";
 
-import { useState, useEffect } from "react";
 import { AuthForm } from "@/components/auth-form";
 import { ChatInterface } from "@/components/chat-interface";
+import { useUser } from "@/firebase";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function Home() {
-  const [user, setUser] = useState<string | null>(null);
-  const [hydrated, setHydrated] = useState(false);
+  const { user, isUserLoading } = useUser();
 
-  useEffect(() => {
-    const loggedInUser = localStorage.getItem("loggedInRoboUser");
-    if (loggedInUser) {
-      setUser(loggedInUser);
-    }
-    setHydrated(true);
-  }, []);
-
-  const handleLogin = (username: string) => {
-    localStorage.setItem("loggedInRoboUser", username);
-    setUser(username);
-  };
-
-  const handleLogout = () => {
-    localStorage.removeItem("loggedInRoboUser");
-    window.location.reload();
-  };
-  
-  if (!hydrated) {
+  if (isUserLoading) {
     return (
       <main className="flex flex-col items-center justify-center min-h-screen p-2 sm:p-4 bg-black">
         <div className="w-full max-w-md space-y-4">
@@ -46,10 +28,10 @@ export default function Home() {
   return (
     <main className="flex flex-col min-h-screen bg-black">
       {user ? (
-        <ChatInterface user={user} onLogout={handleLogout} />
+        <ChatInterface user={user.displayName || user.email || "Explorer"} />
       ) : (
         <div className="flex-1 flex items-center justify-center p-4">
-          <AuthForm onLogin={handleLogin} />
+          <AuthForm />
         </div>
       )}
     </main>
