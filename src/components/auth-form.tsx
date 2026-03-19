@@ -47,10 +47,14 @@ export function AuthForm() {
       toast({ title: "Authorized", description: "System access granted via Google." });
     } catch (error: any) {
       console.error("Auth Error:", error);
+      let message = error.message;
+      if (error.code === 'auth/operation-not-allowed') {
+        message = "Google Sign-In is not enabled. Please go to the Firebase Console and enable 'Google' under Authentication -> Sign-in method.";
+      }
       toast({ 
         variant: "destructive", 
         title: "Connection Failed", 
-        description: error.message || "Could not connect to authentication servers." 
+        description: message 
       });
     } finally {
       setIsLoading(false);
@@ -72,7 +76,11 @@ export function AuthForm() {
         toast({ title: "Authorized", description: "Manual access sequence complete." });
       }
     } catch (error: any) {
-      toast({ variant: "destructive", title: "Auth Error", description: error.message });
+      let message = error.message;
+      if (error.code === 'auth/operation-not-allowed') {
+        message = "Email/Password login is not enabled. Please go to the Firebase Console and enable 'Email/Password' under Authentication -> Sign-in method.";
+      }
+      toast({ variant: "destructive", title: "Auth Error", description: message });
     } finally {
       setIsLoading(false);
     }

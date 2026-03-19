@@ -149,7 +149,7 @@ export function ChatInterface({ user }: ChatInterfaceProps) {
       </aside>
 
       <main className="flex-1 flex flex-col h-full relative overflow-hidden">
-        {/* Header */}
+        {/* Header - Always visible with controls */}
         <header className="flex items-center justify-between px-4 sm:px-8 py-4 border-b border-white/5 bg-black/50 backdrop-blur-xl z-20 shrink-0">
           <div className="flex flex-col">
               <span className="text-xl font-black tracking-tighter uppercase italic leading-none bg-gradient-to-r from-primary to-white bg-clip-text text-transparent">ROBO MASTER AI</span>
@@ -193,7 +193,7 @@ export function ChatInterface({ user }: ChatInterfaceProps) {
                         {isPremium && <BadgeCheck className="text-primary h-6 w-6" />}
                     </div>
 
-                    {/* Admin Panel (NIRPESH ONLY) */}
+                    {/* Admin Panel (NIRPESH ONLY) - Restored */}
                     {isAdmin && (
                         <div className="space-y-3 p-4 bg-zinc-900/50 border border-white/10 rounded-2xl">
                             <div className="flex items-center gap-2 mb-2">
@@ -222,7 +222,7 @@ export function ChatInterface({ user }: ChatInterfaceProps) {
           </div>
         </header>
 
-        {/* Chat Area */}
+        {/* Chat Area - Full screen mobile optimized */}
         <div className="flex-1 relative flex flex-col overflow-hidden">
           <ScrollArea className="flex-1 w-full" viewportRef={scrollViewportRef}>
             <div className="flex flex-col min-h-full justify-end">
