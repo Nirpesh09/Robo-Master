@@ -35,6 +35,7 @@ export default function Home() {
     checkProfile();
   }, [user, db]);
 
+  // Loading state with a cinematic feel
   if (isUserLoading || (user && isProfileLoading)) {
     return (
       <main className="flex flex-col items-center justify-center min-h-screen p-2 sm:p-4 bg-black">
