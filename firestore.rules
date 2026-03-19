@@ -1,0 +1,110 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * ROBO MASTER AI - SECURITY RULES CONFIGURATION
+     *
+     * CORE PHILOSOPHY:
+     * This ruleset enforces a strict User-Ownership model using a hierarchical data structure. 
+     * Authorization is derived directly from the document path wildcards, ensuring high 
+     * performance by eliminating the need for costly 'get()' lookups in most scenarios.
+     *
+     * DATA STRUCTURE:
+     * - /userProfiles/{userId}: Root user document.
+     * - /userProfiles/{userId}/chatSessions/{chatSessionId}: User-specific conversations.
+     * - /userProfiles/{userId}/chatSessions/{chatSessionId}/messages/{messageId}: Individual messages.
+     * - /creator_roles/{creatorId}: Administrative roles (Existence-based access control).
+     *
+     * KEY SECURITY DECISIONS:
+     * 1. Authorization Independence: By nesting chats and messages under the userId, we 
+     *    verify access simply by comparing 'request.auth.uid' to the '{userId}' wildcard.
+     * 2. Prototyping Flexibility: We enforce relational integrity (e.g., ensuring a chat 
+     *    belongs to the user in the path) but do not strictly validate the internal data schema.
+     * 3. Role-Based Access: A dedicated top-level collection 'creator_roles' is used to 
+     *    identify system administrators ('Creators') without polluting the UserProfile entity.
+     * 4. Relational Integrity: On creation, we force the client to provide data that 
+     *    matches the path (e.g., data.userId == userId) to prevent orphaned or mis-linked records.
+     */
+
+    // --- Global Helper Functions ---
+
+    /** Checks if the request is from an authenticated user. */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /** Checks if the authenticated user's UID matches the provided userId. */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /** Checks if the user is the owner and the document currently exists (for updates/deletes). */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    /** Checks if the authenticated user has a 'Creator' role record. */
+    function isCreator() {
+      return isSignedIn() && exists(/databases/$(database)/documents/creator_roles/$(request.auth.uid));
+    }
+
+    // --- Collection Rules ---
+
+    /**
+     * @description Rules for UserProfile documents. Users can manage their own profile.
+     * @path /userProfiles/{userId}
+     * @allow (get, list, create, update) if request.auth.uid == userId
+     * @deny (all) if request.auth.uid != userId
+     * @principle Enforces path-based ownership and ensures relational integrity of the ID field.
+     */
+    match /userProfiles/{userId} {
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+
+      /**
+       * @description Rules for ChatSessions. Only the parent UserProfile owner can access.
+       * @path /userProfiles/{userId}/chatSessions/{chatSessionId}
+       * @allow (create) if request.auth.uid == userId && request.resource.data.userId == userId
+       * @deny (list) if request.auth.uid != userId
+       * @principle Hierarchical ownership via path wildcards.
+       */
+      match /chatSessions/{chatSessionId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.userId == userId;
+        allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+        allow delete: if isExistingOwner(userId);
+
+        /**
+         * @description Rules for Messages. Only the chat session owner can access.
+         * @path /userProfiles/{userId}/chatSessions/{chatSessionId}/messages/{messageId}
+         * @allow (create) if request.auth.uid == userId && data.chatSessionId == chatSessionId
+         * @deny (get) if request.auth.uid != userId
+         * @principle Deeply nested authorization context without parent lookups.
+         */
+        match /messages/{messageId} {
+          allow get, list: if isOwner(userId);
+          allow create: if isOwner(userId) && request.resource.data.chatSessionId == chatSessionId;
+          allow update: if isExistingOwner(userId) && request.resource.data.chatSessionId == resource.data.chatSessionId;
+          allow delete: if isExistingOwner(userId);
+        }
+      }
+    }
+
+    /**
+     * @description Rules for Creator roles. This collection is read-only for authentication purposes.
+     * @path /creator_roles/{creatorId}
+     * @allow (get) if isSignedIn()
+     * @deny (write) Users cannot grant themselves roles.
+     * @principle Existence over Content (DBAC) for system roles.
+     */
+    match /creator_roles/{creatorId} {
+      allow get: if isSignedIn();
+      allow list: if isCreator();
+      allow create, update, delete: if false; // Roles must be managed via Admin SDK or Console.
+    }
+
+  }
+}
