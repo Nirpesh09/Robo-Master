@@ -9,7 +9,8 @@ import { askAI } from "@/app/actions";
 import { 
   Send, Bot, Paperclip, Cog, BadgeCheck, Star, LogOut, 
   MessageSquare, LayoutGrid, History, Code2, Lock, Cpu, 
-  ShieldCheck, UserCog, Zap, Trash2, Smartphone
+  ShieldCheck, UserCog, Zap, Trash2, Smartphone, 
+  CreditCard, Upload, CheckCircle2, XCircle
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -19,12 +20,15 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  DialogDescription,
 } from "@/components/ui/dialog";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/lib/utils";
-import { useAuth, useUser } from "@/firebase";
+import { useAuth, useUser, useFirestore, useCollection, useDoc, useMemoFirebase } from "@/firebase";
 import { signOut } from "firebase/auth";
+import { doc, updateDoc, collection, query, where, DocumentData } from "firebase/firestore";
+import { updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 
 interface ChatInterfaceProps {
   user: string;
@@ -88,18 +92,34 @@ export function ChatInterface({ user }: ChatInterfaceProps) {
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [attachment, setAttachment] = useState<{ name: string; data: string } | null>(null);
+  const [paymentProof, setPaymentProof] = useState<string | null>(null);
+  
   const scrollViewportRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const paymentInputRef = useRef<HTMLInputElement>(null);
+  
   const { toast } = useToast();
   const auth = useAuth();
+  const db = useFirestore();
   const { user: firebaseUser } = useUser();
 
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isPremiumDialogOpen, setIsPremiumDialogOpen] = useState(false);
   const [isExpertMode, setIsExpertMode] = useState(false);
-  
-  // parulnirpesh@gmail.com is the MASTER CREATOR
+
+  // Load user profile for premium status
+  const userProfileRef = useMemoFirebase(() => firebaseUser ? doc(db, "userProfiles", firebaseUser.uid) : null, [db, firebaseUser]);
+  const { data: profile } = useDoc(userProfileRef);
+
   const isAdmin = firebaseUser?.email === 'parulnirpesh@gmail.com';
-  const isPremium = isAdmin || firebaseUser?.email?.endsWith('@nirpesh.ai');
+  const isPremium = isAdmin || profile?.isPremium === true;
+
+  // Admin Query: Users who requested premium
+  const premiumRequestsQuery = useMemoFirebase(() => {
+      if (!isAdmin) return null;
+      return query(collection(db, "userProfiles"), where("isPremiumRequested", "==", true));
+  }, [db, isAdmin]);
+  const { data: premiumRequests } = useCollection(premiumRequestsQuery);
 
   useEffect(() => {
     if (scrollViewportRef.current) {
@@ -135,6 +155,32 @@ export function ChatInterface({ user }: ChatInterfaceProps) {
     setIsLoading(false);
   };
 
+  const handleRequestPremium = async () => {
+      if (!firebaseUser || !paymentProof) return;
+      
+      updateDocumentNonBlocking(doc(db, "userProfiles", firebaseUser.uid), {
+          isPremiumRequested: true,
+          paymentScreenshot: paymentProof
+      });
+      
+      toast({
+          title: "Protocol Initiated",
+          description: "Payment proof uploaded. The Master Creator will review your link soon."
+      });
+      setIsPremiumDialogOpen(false);
+  };
+
+  const handleAdminAction = (userId: string, approve: boolean) => {
+      updateDocumentNonBlocking(doc(db, "userProfiles", userId), {
+          isPremium: approve,
+          isPremiumRequested: false
+      });
+      toast({
+          title: approve ? "Premium Authorized" : "Request Declined",
+          description: `User ${userId} status updated.`
+      });
+  };
+
   return (
     <div className="flex h-screen w-full bg-black text-white overflow-hidden font-body selection:bg-primary/30">
       {/* Side Navigation - Desktop only */}
@@ -150,7 +196,7 @@ export function ChatInterface({ user }: ChatInterfaceProps) {
       </aside>
 
       <main className="flex-1 flex flex-col h-full relative overflow-hidden">
-        {/* Header - Transparent blur */}
+        {/* Header */}
         <header className="flex items-center justify-between px-4 sm:px-8 py-4 sm:py-6 bg-black/50 backdrop-blur-3xl z-40 shrink-0 border-b border-white/5">
           <div className="flex flex-col">
               <span className="text-xl sm:text-2xl font-black tracking-tighter uppercase italic leading-none bg-gradient-to-r from-primary to-white bg-clip-text text-transparent">ROBO MASTER AI</span>
@@ -158,21 +204,87 @@ export function ChatInterface({ user }: ChatInterfaceProps) {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-4">
+            {!isPremium && (
+                <Dialog open={isPremiumDialogOpen} onOpenChange={setIsPremiumDialogOpen}>
+                    <DialogTrigger asChild>
+                        <Button className="hidden sm:flex h-10 rounded-xl bg-primary/10 border border-primary/30 text-primary font-black uppercase italic tracking-widest text-[10px] gap-2 hover:bg-primary hover:text-black transition-all">
+                           <Star size={14} fill="currentColor" /> Upgrade
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent className="bg-zinc-950 border-white/10 text-white rounded-[2.5rem]">
+                        <DialogHeader>
+                            <DialogTitle className="text-2xl font-black italic uppercase text-primary">Upgrade to Premium</DialogTitle>
+                            <DialogDescription className="text-zinc-500 font-bold uppercase tracking-widest text-[10px]">Establish a permanent high-tier neural link</DialogDescription>
+                        </DialogHeader>
+                        <div className="space-y-6 py-4">
+                            <div className="p-4 bg-white/5 rounded-2xl border border-white/10 space-y-2">
+                                <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Payment Instruction:</p>
+                                <p className="text-lg font-black text-white italic">Send payment to: <span className="text-primary">+917404987</span></p>
+                                <p className="text-[10px] text-zinc-600 uppercase font-black">Use any payment app (UPI/GPay/PhonePe)</p>
+                            </div>
+                            
+                            <div className="space-y-3">
+                                <p className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Upload Payment Screenshot:</p>
+                                <div 
+                                    onClick={() => paymentInputRef.current?.click()}
+                                    className="h-32 border-2 border-dashed border-white/10 rounded-2xl flex flex-col items-center justify-center gap-2 cursor-pointer hover:bg-white/5 transition-all group"
+                                >
+                                    {paymentProof ? (
+                                        <div className="flex items-center gap-2 text-primary">
+                                            <CheckCircle2 size={24} />
+                                            <span className="text-xs font-black uppercase tracking-widest">Screenshot Attached</span>
+                                        </div>
+                                    ) : (
+                                        <>
+                                            <Upload className="text-zinc-700 group-hover:text-primary transition-colors" size={32} />
+                                            <span className="text-[10px] font-black uppercase text-zinc-700 tracking-widest">Select Image</span>
+                                        </>
+                                    )}
+                                </div>
+                                <input 
+                                    type="file" 
+                                    ref={paymentInputRef} 
+                                    className="hidden" 
+                                    accept="image/*" 
+                                    onChange={(e) => {
+                                        const file = e.target.files?.[0];
+                                        if (file) {
+                                            const reader = new FileReader();
+                                            reader.onload = (re) => setPaymentProof(re.target?.result as string);
+                                            reader.readAsDataURL(file);
+                                        }
+                                    }}
+                                />
+                            </div>
+                        </div>
+                        <DialogFooter>
+                            <Button 
+                                onClick={handleRequestPremium} 
+                                disabled={!paymentProof}
+                                className="w-full h-12 bg-primary text-black font-black uppercase italic tracking-widest rounded-xl hover:bg-white transition-all"
+                            >
+                                Submit for Verification
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+            )}
+            
             <ThemeToggle className="text-zinc-500 hover:text-white transition-colors" />
             
             <Dialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen}>
               <DialogTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-10 w-10 text-zinc-400 hover:text-white hover:bg-white/5 border border-white/10 rounded-xl shadow-2xl transition-all active:scale-95">
+                <Button variant="ghost" size="icon" className="h-10 w-10 text-zinc-400 hover:text-white hover:bg-white/5 border border-white/10 rounded-xl">
                   <Cog size={22} />
                 </Button>
               </DialogTrigger>
-              <DialogContent className="bg-[#080808] border-white/10 text-white w-[95vw] sm:max-w-md shadow-[0_0_100px_rgba(0,0,0,0.8)] rounded-[2.5rem] p-6 sm:p-8 animate-in zoom-in-95">
+              <DialogContent className="bg-[#080808] border-white/10 text-white w-[95vw] sm:max-w-md shadow-[0_0_100px_rgba(0,0,0,0.8)] rounded-[2.5rem] p-6 sm:p-8">
                 <DialogHeader className="space-y-4">
                   <DialogTitle className="text-3xl font-black uppercase italic tracking-tighter text-primary leading-none">Configuration</DialogTitle>
                 </DialogHeader>
-                <div className="space-y-6 py-6">
+                <div className="space-y-6 py-6 max-h-[60vh] overflow-y-auto pr-2">
                     {/* User Profile Card */}
-                    <div className="flex items-center gap-4 p-5 rounded-3xl bg-white/5 border border-white/10 shadow-inner">
+                    <div className="flex items-center gap-4 p-5 rounded-3xl bg-white/5 border border-white/10">
                         <Avatar className="h-16 w-16 border-2 border-primary/20 p-1">
                             <AvatarImage src={firebaseUser?.photoURL || undefined} className="rounded-full" />
                             <AvatarFallback className="font-black bg-zinc-900 text-primary">{user[0]}</AvatarFallback>
@@ -184,8 +296,8 @@ export function ChatInterface({ user }: ChatInterfaceProps) {
                     </div>
                     
                     {/* Status Badge */}
-                    <div className={cn("p-4 border rounded-2xl flex items-center justify-between transition-all", 
-                        isPremium ? "bg-primary/10 border-primary/20 shadow-[0_0_20px_rgba(0,210,255,0.05)]" : "bg-white/5 border-white/10")}>
+                    <div className={cn("p-4 border rounded-2xl flex items-center justify-between", 
+                        isPremium ? "bg-primary/10 border-primary/20" : "bg-white/5 border-white/10")}>
                         <div className="flex items-center gap-3">
                             {isPremium ? <Star className="text-primary h-5 w-5 animate-pulse" fill="currentColor" /> : <ShieldCheck className="text-zinc-600 h-5 w-5" />}
                             <p className={cn("font-black italic uppercase text-[11px] sm:text-xs tracking-wider", isPremium ? "text-primary" : "text-zinc-600")}>
@@ -197,16 +309,61 @@ export function ChatInterface({ user }: ChatInterfaceProps) {
 
                     {/* Admin Panel (MASTER CREATOR ONLY) */}
                     {isAdmin && (
-                        <div className="space-y-3 p-5 bg-zinc-950/80 border-2 border-primary/30 rounded-3xl shadow-xl animate-in slide-in-from-bottom-2">
+                        <div className="space-y-4 p-5 bg-zinc-950/80 border-2 border-primary/30 rounded-3xl shadow-xl">
                             <div className="flex items-center gap-2 mb-2">
                                 <UserCog className="text-primary h-5 w-5" />
                                 <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary italic">Creator Control Center</p>
                             </div>
-                            <Button variant="outline" className="w-full h-11 rounded-xl border-white/10 text-xs font-black uppercase tracking-widest gap-2 hover:bg-primary hover:text-black transition-all group">
-                                <Zap size={16} className="text-primary group-hover:text-black" /> System Diagnostics
-                            </Button>
-                            <Button variant="outline" className="w-full h-11 rounded-xl border-red-500/30 text-xs font-black uppercase tracking-widest gap-2 text-red-500 hover:bg-red-500 hover:text-white transition-all">
-                                <Trash2 size={16} /> Global Reset
+                            
+                            {/* Premium Management */}
+                            <div className="space-y-4">
+                                <p className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Premium Requests ({premiumRequests?.length || 0})</p>
+                                <div className="space-y-3">
+                                    {premiumRequests && premiumRequests.length > 0 ? (
+                                        premiumRequests.map((req) => (
+                                            <div key={req.id} className="p-3 bg-white/5 rounded-xl border border-white/10 space-y-3">
+                                                <div className="flex justify-between items-center">
+                                                    <span className="text-[10px] font-bold text-zinc-300 truncate w-32">{req.email}</span>
+                                                    <div className="flex gap-2">
+                                                        <Button 
+                                                            onClick={() => handleAdminAction(req.id, true)}
+                                                            className="h-8 w-8 rounded-lg bg-green-500/20 text-green-500 hover:bg-green-500 hover:text-black p-0"
+                                                        >
+                                                            <CheckCircle2 size={16} />
+                                                        </Button>
+                                                        <Button 
+                                                            onClick={() => handleAdminAction(req.id, false)}
+                                                            className="h-8 w-8 rounded-lg bg-red-500/20 text-red-500 hover:bg-red-500 hover:text-white p-0"
+                                                        >
+                                                            <XCircle size={16} />
+                                                        </Button>
+                                                    </div>
+                                                </div>
+                                                {req.paymentScreenshot && (
+                                                    <Dialog>
+                                                        <DialogTrigger asChild>
+                                                            <div className="cursor-pointer group relative">
+                                                                <img src={req.paymentScreenshot} alt="Proof" className="h-16 w-full object-cover rounded-lg border border-white/5 transition-opacity group-hover:opacity-50" />
+                                                                <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100">
+                                                                    <span className="text-[8px] font-black uppercase bg-black/80 px-2 py-1 rounded">View Proof</span>
+                                                                </div>
+                                                            </div>
+                                                        </DialogTrigger>
+                                                        <DialogContent className="max-w-2xl bg-black border-none p-0">
+                                                            <img src={req.paymentScreenshot} alt="Proof Full" className="w-full h-auto rounded-xl" />
+                                                        </DialogContent>
+                                                    </Dialog>
+                                                )}
+                                            </div>
+                                        ))
+                                    ) : (
+                                        <p className="text-[9px] text-zinc-700 italic uppercase text-center py-2">No pending neural upgrades</p>
+                                    )}
+                                </div>
+                            </div>
+
+                            <Button variant="outline" className="w-full h-11 rounded-xl border-white/10 text-xs font-black uppercase tracking-widest gap-2 hover:bg-primary hover:text-black transition-all">
+                                <Zap size={16} className="text-primary" /> System Diagnostics
                             </Button>
                         </div>
                     )}
@@ -350,6 +507,7 @@ export function ChatInterface({ user }: ChatInterfaceProps) {
                             title: "Premium Override Required", 
                             description: "Expert Coding protocol is restricted to Premium Operators." 
                         });
+                        setIsPremiumDialogOpen(true);
                     }
                   }}
                   className={cn("rounded-3xl border-2 px-6 sm:px-8 h-10 sm:h-12 gap-3 font-black uppercase italic text-[10px] sm:text-xs tracking-[0.2em] transition-all", 

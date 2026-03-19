@@ -28,6 +28,18 @@
           "type": "boolean",
           "description": "Flag indicating if this user is the system creator."
         },
+        "isPremium": {
+          "type": "boolean",
+          "description": "Flag indicating if the user has premium access."
+        },
+        "isPremiumRequested": {
+          "type": "boolean",
+          "description": "Flag indicating if the user has requested a premium upgrade."
+        },
+        "paymentScreenshot": {
+          "type": "string",
+          "description": "Data URI of the payment proof screenshot."
+        },
         "createdAt": {
           "type": "string",
           "description": "Timestamp when the user profile was created.",
@@ -40,33 +52,6 @@
         "email",
         "securityToken",
         "isCreator",
-        "createdAt"
-      ]
-    },
-    "ChatSession": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "ChatSession",
-      "type": "object",
-      "description": "Represents a single conversation session.",
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "userId": {
-          "type": "string"
-        },
-        "title": {
-          "type": "string"
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "userId",
-        "title",
         "createdAt"
       ]
     }
