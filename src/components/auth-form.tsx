@@ -50,11 +50,17 @@ export function AuthForm() {
   const db = useFirestore();
 
   const checkUserProfile = async (user: User) => {
-    const userDoc = await getDoc(doc(db, "userProfiles", user.uid));
-    if (userDoc.exists() && userDoc.data().securityToken) {
-      toast({ title: "Authorized", description: "Neural connection established." });
-      // Redirect or allow page logic to show chat
-    } else {
+    try {
+      const userDoc = await getDoc(doc(db, "userProfiles", user.uid));
+      if (userDoc.exists() && userDoc.data().securityToken) {
+        toast({ title: "Authorized", description: "Neural connection established." });
+        // page.tsx handles the switch to ChatInterface based on presence of securityToken
+      } else {
+        setCurrentUser(user);
+        setStep("INITIALIZE_SECURITY");
+      }
+    } catch (err) {
+      console.error("Profile check error:", err);
       setCurrentUser(user);
       setStep("INITIALIZE_SECURITY");
     }
@@ -68,15 +74,22 @@ export function AuthForm() {
       const result = await signInWithPopup(auth, provider);
       await checkUserProfile(result.user);
     } catch (error: any) {
-      console.error("Auth Error:", error);
-      toast({ variant: "destructive", title: "Connection Failed", description: error.message });
+      if (error.code === 'auth/popup-closed-by-user') {
+        toast({ title: "Operation Cancelled", description: "Google sign-in window was closed." });
+      } else {
+        console.error("Auth Error:", error);
+        toast({ variant: "destructive", title: "Connection Failed", description: error.message });
+      }
     } finally {
       setIsLoading(false);
     }
   };
 
   const handleEmailSignIn = async () => {
-    if (!email || !password) return;
+    if (!email || !password) {
+      toast({ variant: "destructive", title: "Input Required", description: "Please enter your email and secret key." });
+      return;
+    }
     setIsLoading(true);
     setErrorDetails(null);
     try {
@@ -90,7 +103,10 @@ export function AuthForm() {
   };
 
   const handleEmailSignUp = async () => {
-    if (!email || !password) return;
+    if (!email || !password) {
+      toast({ variant: "destructive", title: "Input Required", description: "Please provide a valid email and secret key." });
+      return;
+    }
     setIsLoading(true);
     setErrorDetails(null);
     try {
@@ -131,6 +147,7 @@ export function AuthForm() {
         description: "Your neural profile is now active." 
       });
       
+      // Force reload to pick up profile changes in page.tsx
       window.location.reload();
     } catch (error: any) {
       toast({ variant: "destructive", title: "Setup Failed", description: error.message });
@@ -167,7 +184,7 @@ export function AuthForm() {
                   />
                </div>
                <p className="text-[9px] text-zinc-600 text-center font-bold uppercase tracking-widest italic">
-                  This token is required for all future neural commands
+                  {currentUser?.email === 'parulnirpesh@gmail.com' ? "Creator authentication required" : "This token is required for all future neural commands"}
                </p>
                <Button 
                 className="w-full h-14 rounded-xl bg-primary text-black font-black uppercase italic tracking-tighter hover:bg-white transition-all shadow-xl shadow-primary/20" 
@@ -222,8 +239,8 @@ export function AuthForm() {
 
             <Tabs defaultValue="login" className="w-full">
               <TabsList className="grid w-full grid-cols-2 bg-white/5 rounded-xl h-12 mb-4">
-                <TabsTrigger value="login" className="data-[state=active]:bg-primary data-[state=active]:text-black rounded-lg text-xs font-bold">LOGIN</TabsTrigger>
-                <TabsTrigger value="signup" className="data-[state=active]:bg-primary data-[state=active]:text-black rounded-lg text-xs font-bold">JOIN</TabsTrigger>
+                <TabsTrigger value="login" className="data-[state=active]:bg-primary data-[state=active]:text-black rounded-lg text-xs font-bold uppercase tracking-widest">Login</TabsTrigger>
+                <TabsTrigger value="signup" className="data-[state=active]:bg-primary data-[state=active]:text-black rounded-lg text-xs font-bold uppercase tracking-widest">Register</TabsTrigger>
               </TabsList>
               
               <TabsContent value="login" className="space-y-4">
