@@ -10,7 +10,8 @@ import {
   Send, Bot, Paperclip, Cog, BadgeCheck, Star, LogOut, 
   MessageSquare, LayoutGrid, History, Code2, Lock, Cpu, 
   ShieldCheck, UserCog, Zap, Trash2, Smartphone, 
-  CreditCard, Upload, CheckCircle2, XCircle
+  CreditCard, Upload, CheckCircle2, XCircle, ExternalLink,
+  Eye, ShieldAlert, Fingerprint
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -155,6 +156,15 @@ export function ChatInterface({ user }: ChatInterfaceProps) {
     setIsLoading(false);
   };
 
+  const initiatePayment = () => {
+    const upiLink = `upi://pay?pa=740498744@upi&pn=RoboMasterAI&am=16&cu=INR&tn=NeuralUpgrade`;
+    window.location.href = upiLink;
+    toast({
+        title: "Redirection Initialized",
+        description: "Opening payment app. Complete the ₹16 transaction."
+    });
+  };
+
   const handleRequestPremium = async () => {
       if (!firebaseUser || !paymentProof) return;
       
@@ -207,37 +217,48 @@ export function ChatInterface({ user }: ChatInterfaceProps) {
             {!isPremium && (
                 <Dialog open={isPremiumDialogOpen} onOpenChange={setIsPremiumDialogOpen}>
                     <DialogTrigger asChild>
-                        <Button className="hidden sm:flex h-10 rounded-xl bg-primary/10 border border-primary/30 text-primary font-black uppercase italic tracking-widest text-[10px] gap-2 hover:bg-primary hover:text-black transition-all">
-                           <Star size={14} fill="currentColor" /> Upgrade
+                        <Button className="h-10 px-3 sm:px-6 rounded-xl bg-primary/10 border border-primary/30 text-primary font-black uppercase italic tracking-widest text-[9px] sm:text-[10px] gap-2 hover:bg-primary hover:text-black transition-all group">
+                           <Star size={14} className="group-hover:animate-spin" fill="currentColor" /> Upgrade to Premium
                         </Button>
                     </DialogTrigger>
-                    <DialogContent className="bg-zinc-950 border-white/10 text-white rounded-[2.5rem]">
+                    <DialogContent className="bg-zinc-950 border-white/10 text-white rounded-[2.5rem] w-[95vw] sm:max-w-lg">
                         <DialogHeader>
                             <DialogTitle className="text-2xl font-black italic uppercase text-primary">Upgrade to Premium</DialogTitle>
                             <DialogDescription className="text-zinc-500 font-bold uppercase tracking-widest text-[10px]">Establish a permanent high-tier neural link</DialogDescription>
                         </DialogHeader>
                         <div className="space-y-6 py-4">
-                            <div className="p-4 bg-white/5 rounded-2xl border border-white/10 space-y-2">
-                                <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Payment Instruction:</p>
-                                <p className="text-lg font-black text-white italic">Send payment to: <span className="text-primary">+917404987</span></p>
-                                <p className="text-[10px] text-zinc-600 uppercase font-black">Use any payment app (UPI/GPay/PhonePe)</p>
+                            <div className="p-6 bg-white/5 rounded-3xl border border-white/10 space-y-4 text-center">
+                                <p className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.2em]">Transaction Protocol</p>
+                                <div className="text-3xl font-black italic tracking-tighter text-white uppercase">Amount: ₹16.00</div>
+                                <Button 
+                                    onClick={initiatePayment}
+                                    className="w-full h-14 bg-white text-black font-black uppercase italic tracking-widest rounded-2xl hover:bg-primary transition-all gap-3 shadow-xl shadow-white/5"
+                                >
+                                    <Smartphone size={20} /> Open Payment App
+                                </Button>
+                                <p className="text-[9px] text-zinc-600 uppercase font-bold">Supported: GPay, PhonePe, Paytm, UPI</p>
                             </div>
                             
                             <div className="space-y-3">
-                                <p className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Upload Payment Screenshot:</p>
+                                <div className="flex items-center justify-between">
+                                    <p className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Verification Screenshot</p>
+                                    {paymentProof && <span className="text-[8px] font-black text-green-500 uppercase tracking-widest">Ready to upload</span>}
+                                </div>
                                 <div 
                                     onClick={() => paymentInputRef.current?.click()}
-                                    className="h-32 border-2 border-dashed border-white/10 rounded-2xl flex flex-col items-center justify-center gap-2 cursor-pointer hover:bg-white/5 transition-all group"
+                                    className={cn("h-40 border-2 border-dashed rounded-3xl flex flex-col items-center justify-center gap-2 cursor-pointer transition-all group relative overflow-hidden",
+                                        paymentProof ? "border-green-500/50 bg-green-500/5" : "border-white/10 hover:bg-white/5 hover:border-primary/50")}
                                 >
                                     {paymentProof ? (
-                                        <div className="flex items-center gap-2 text-primary">
-                                            <CheckCircle2 size={24} />
-                                            <span className="text-xs font-black uppercase tracking-widest">Screenshot Attached</span>
+                                        <div className="flex flex-col items-center gap-2">
+                                            <CheckCircle2 size={32} className="text-green-500" />
+                                            <span className="text-[10px] font-black uppercase tracking-widest text-green-500">Screenshot Loaded</span>
+                                            <img src={paymentProof} className="absolute inset-0 w-full h-full object-cover opacity-10 pointer-events-none" alt="Preview" />
                                         </div>
                                     ) : (
                                         <>
                                             <Upload className="text-zinc-700 group-hover:text-primary transition-colors" size={32} />
-                                            <span className="text-[10px] font-black uppercase text-zinc-700 tracking-widest">Select Image</span>
+                                            <span className="text-[10px] font-black uppercase text-zinc-700 tracking-widest">Select Image from Device</span>
                                         </>
                                     )}
                                 </div>
@@ -261,9 +282,9 @@ export function ChatInterface({ user }: ChatInterfaceProps) {
                             <Button 
                                 onClick={handleRequestPremium} 
                                 disabled={!paymentProof}
-                                className="w-full h-12 bg-primary text-black font-black uppercase italic tracking-widest rounded-xl hover:bg-white transition-all"
+                                className="w-full h-14 bg-primary text-black font-black uppercase italic tracking-widest rounded-2xl hover:scale-[1.02] transition-transform shadow-2xl shadow-primary/20"
                             >
-                                Submit for Verification
+                                Submit to Master Creator
                             </Button>
                         </DialogFooter>
                     </DialogContent>
@@ -282,7 +303,7 @@ export function ChatInterface({ user }: ChatInterfaceProps) {
                 <DialogHeader className="space-y-4">
                   <DialogTitle className="text-3xl font-black uppercase italic tracking-tighter text-primary leading-none">Configuration</DialogTitle>
                 </DialogHeader>
-                <div className="space-y-6 py-6 max-h-[60vh] overflow-y-auto pr-2">
+                <div className="space-y-6 py-6 max-h-[60vh] overflow-y-auto pr-2 scrollbar-hide">
                     {/* User Profile Card */}
                     <div className="flex items-center gap-4 p-5 rounded-3xl bg-white/5 border border-white/10">
                         <Avatar className="h-16 w-16 border-2 border-primary/20 p-1">
@@ -317,59 +338,75 @@ export function ChatInterface({ user }: ChatInterfaceProps) {
                             
                             {/* Premium Management */}
                             <div className="space-y-4">
-                                <p className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Premium Requests ({premiumRequests?.length || 0})</p>
+                                <div className="flex justify-between items-center">
+                                    <p className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">Neural Upgrade Requests</p>
+                                    <span className="bg-primary/20 text-primary text-[10px] font-black px-2 py-0.5 rounded-full">{premiumRequests?.length || 0}</span>
+                                </div>
                                 <div className="space-y-3">
                                     {premiumRequests && premiumRequests.length > 0 ? (
                                         premiumRequests.map((req) => (
-                                            <div key={req.id} className="p-3 bg-white/5 rounded-xl border border-white/10 space-y-3">
-                                                <div className="flex justify-between items-center">
-                                                    <span className="text-[10px] font-bold text-zinc-300 truncate w-32">{req.email}</span>
+                                            <div key={req.id} className="p-4 bg-white/5 rounded-2xl border border-white/10 space-y-4">
+                                                <div className="flex justify-between items-start">
+                                                    <div className="min-w-0">
+                                                        <span className="text-[11px] font-black text-white block truncate uppercase italic">{req.username}</span>
+                                                        <span className="text-[9px] font-bold text-zinc-600 truncate block">{req.email}</span>
+                                                    </div>
                                                     <div className="flex gap-2">
                                                         <Button 
                                                             onClick={() => handleAdminAction(req.id, true)}
-                                                            className="h-8 w-8 rounded-lg bg-green-500/20 text-green-500 hover:bg-green-500 hover:text-black p-0"
+                                                            className="h-9 w-9 rounded-xl bg-green-500 text-black hover:bg-white p-0 shadow-lg shadow-green-500/20"
                                                         >
-                                                            <CheckCircle2 size={16} />
+                                                            <CheckCircle2 size={18} />
                                                         </Button>
                                                         <Button 
                                                             onClick={() => handleAdminAction(req.id, false)}
-                                                            className="h-8 w-8 rounded-lg bg-red-500/20 text-red-500 hover:bg-red-500 hover:text-white p-0"
+                                                            className="h-9 w-9 rounded-xl bg-red-500 text-white hover:bg-white hover:text-black p-0 shadow-lg shadow-red-500/20"
                                                         >
-                                                            <XCircle size={16} />
+                                                            <XCircle size={18} />
                                                         </Button>
                                                     </div>
                                                 </div>
                                                 {req.paymentScreenshot && (
                                                     <Dialog>
                                                         <DialogTrigger asChild>
-                                                            <div className="cursor-pointer group relative">
-                                                                <img src={req.paymentScreenshot} alt="Proof" className="h-16 w-full object-cover rounded-lg border border-white/5 transition-opacity group-hover:opacity-50" />
-                                                                <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100">
-                                                                    <span className="text-[8px] font-black uppercase bg-black/80 px-2 py-1 rounded">View Proof</span>
+                                                            <div className="cursor-pointer group relative rounded-xl overflow-hidden aspect-video border border-white/10">
+                                                                <img src={req.paymentScreenshot} alt="Proof" className="w-full h-full object-cover transition-all group-hover:scale-110" />
+                                                                <div className="absolute inset-0 flex items-center justify-center bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                                    <div className="flex items-center gap-2 text-white">
+                                                                        <Eye size={16} />
+                                                                        <span className="text-[10px] font-black uppercase tracking-widest">Verify Proof</span>
+                                                                    </div>
                                                                 </div>
                                                             </div>
                                                         </DialogTrigger>
-                                                        <DialogContent className="max-w-2xl bg-black border-none p-0">
-                                                            <img src={req.paymentScreenshot} alt="Proof Full" className="w-full h-auto rounded-xl" />
+                                                        <DialogContent className="max-w-2xl bg-black border-none p-0 overflow-hidden rounded-[2rem]">
+                                                            <img src={req.paymentScreenshot} alt="Proof Full" className="w-full h-auto" />
+                                                            <div className="absolute top-4 left-4 bg-black/50 backdrop-blur-md p-3 rounded-2xl border border-white/10">
+                                                                <p className="text-[10px] font-black text-white uppercase tracking-widest">{req.username}</p>
+                                                                <p className="text-[8px] text-zinc-400 font-bold">{req.email}</p>
+                                                            </div>
                                                         </DialogContent>
                                                     </Dialog>
                                                 )}
                                             </div>
                                         ))
                                     ) : (
-                                        <p className="text-[9px] text-zinc-700 italic uppercase text-center py-2">No pending neural upgrades</p>
+                                        <div className="text-center py-8 bg-white/5 rounded-2xl border border-dashed border-white/10">
+                                            <ShieldAlert size={24} className="mx-auto text-zinc-800 mb-2" />
+                                            <p className="text-[10px] text-zinc-700 font-black uppercase tracking-[0.3em] italic">No pending upgrades</p>
+                                        </div>
                                     )}
                                 </div>
                             </div>
 
-                            <Button variant="outline" className="w-full h-11 rounded-xl border-white/10 text-xs font-black uppercase tracking-widest gap-2 hover:bg-primary hover:text-black transition-all">
-                                <Zap size={16} className="text-primary" /> System Diagnostics
+                            <Button variant="outline" className="w-full h-12 rounded-xl border-white/10 text-[10px] font-black uppercase tracking-widest gap-2 hover:bg-primary hover:text-black transition-all">
+                                <Zap size={16} className="text-primary" /> Global Diagnostics
                             </Button>
                         </div>
                     )}
                 </div>
                 <DialogFooter className="flex flex-row gap-3 pt-4">
-                    <Button variant="ghost" onClick={handleLogout} className="flex-1 text-red-500 hover:bg-red-500/10 font-black uppercase tracking-widest rounded-xl text-[10px] h-12">Logout</Button>
+                    <Button variant="ghost" onClick={handleLogout} className="flex-1 text-red-500 hover:bg-red-500/10 font-black uppercase tracking-widest rounded-xl text-[10px] h-12">Session End</Button>
                     <Button onClick={() => setIsSettingsOpen(false)} className="flex-1 bg-white text-black font-black uppercase italic tracking-widest rounded-xl text-[10px] h-12 hover:scale-105 transition-transform">Dismiss</Button>
                 </DialogFooter>
               </DialogContent>
