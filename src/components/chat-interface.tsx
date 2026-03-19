@@ -7,9 +7,9 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { askAI } from "@/app/actions";
 import { 
-  Send, Bot, Paperclip, Cog, BadgeCheck, Star, Copy, Check, LogOut, Lock,
-  LayoutGrid, MessageSquare, History, Search, ChevronDown, 
-  Terminal, Code2, Monitor, SlidersHorizontal, Mic, Cpu, Sparkles, Zap
+  Send, Bot, Paperclip, Cog, BadgeCheck, Star, LogOut, 
+  MessageSquare, LayoutGrid, History, Code2, Lock, Cpu, 
+  ShieldCheck, UserCog, Zap, Trash2
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -21,8 +21,6 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/lib/utils";
 import { useAuth, useUser } from "@/firebase";
@@ -62,16 +60,16 @@ const MessageRenderer = ({ content }: { content: string }) => {
         {parts.map((part, index) => {
           if (part.startsWith('```')) {
             let codeBlock = part.slice(3, -3);
-            let language = '';
+            let language = 'code';
             const firstLineEnd = codeBlock.indexOf('\n');
             if (firstLineEnd > -1 && !codeBlock.substring(0, firstLineEnd).trim().includes(' ')) {
                 language = codeBlock.substring(0, firstLineEnd).trim();
                 codeBlock = codeBlock.substring(firstLineEnd + 1);
             }
             return (
-                <div key={index} className="my-4 rounded-xl bg-[#0d1117] border border-white/10 font-code text-white/90 overflow-hidden shadow-xl">
+                <div key={index} className="my-4 rounded-xl bg-[#0d1117] border border-white/10 font-code text-white/90 overflow-hidden shadow-xl animate-in fade-in duration-500">
                     <div className="flex items-center justify-between bg-zinc-800/50 px-4 py-2 text-xs border-b border-white/5">
-                        <span className="text-zinc-400 uppercase tracking-wider font-semibold">{language || 'code'}</span>
+                        <span className="text-zinc-400 uppercase tracking-wider font-semibold">{language}</span>
                     </div>
                     <pre className="overflow-x-auto p-4 text-sm leading-relaxed">
                         <code>{codeBlock.trim()}</code>
@@ -98,7 +96,9 @@ export function ChatInterface({ user }: ChatInterfaceProps) {
 
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isExpertMode, setIsExpertMode] = useState(false);
-  const isPremium = firebaseUser?.email === 'parulnirpesh@gmail.com' || firebaseUser?.displayName?.toLowerCase().includes('nirpesh');
+  
+  const isAdmin = firebaseUser?.email === 'parulnirpesh@gmail.com' || firebaseUser?.displayName?.toLowerCase().includes('nirpesh');
+  const isPremium = isAdmin || firebaseUser?.email?.endsWith('@nirpesh.ai');
 
   useEffect(() => {
     if (scrollViewportRef.current) {
@@ -118,13 +118,12 @@ export function ChatInterface({ user }: ChatInterfaceProps) {
     toast({ title: "Session Terminated", description: "Safe travels, Operator." });
   };
 
-  const handleSend = async (customInput?: string) => {
-    const messageToSend = customInput || input;
-    if ((!messageToSend.trim() && !attachment) || isLoading) return;
+  const handleSend = async () => {
+    if ((!input.trim() && !attachment) || isLoading) return;
 
-    const newMessages: Message[] = [...messages, { role: "user", content: messageToSend, attachmentData: attachment?.data }];
+    const newMessages: Message[] = [...messages, { role: "user", content: input, attachmentData: attachment?.data }];
     setMessages(newMessages);
-    const currentInput = messageToSend;
+    const currentInput = input;
     const currentAttachmentData = attachment?.data;
     setInput("");
     setAttachment(null);
@@ -137,22 +136,24 @@ export function ChatInterface({ user }: ChatInterfaceProps) {
 
   return (
     <div className="flex h-screen w-full bg-black text-white overflow-hidden font-body">
+      {/* Side Navigation - Desktop only */}
       <aside className="hidden md:flex w-20 flex-col items-center py-8 border-r border-white/5 space-y-10 shrink-0 bg-zinc-950/50">
-        <div className="p-3 bg-primary/10 rounded-2xl text-primary">
+        <div className="p-3 bg-primary/10 rounded-2xl text-primary animate-pulse">
           <Cpu size={32} />
         </div>
         <nav className="flex flex-col space-y-8 text-zinc-500">
-          <Button variant="ghost" size="icon" className="hover:text-white"><LayoutGrid size={24} /></Button>
-          <Button variant="ghost" size="icon" className="text-white bg-white/5"><MessageSquare size={24} /></Button>
+          <Button variant="ghost" size="icon" className="hover:text-white transition-all"><LayoutGrid size={24} /></Button>
+          <Button variant="ghost" size="icon" className="text-white bg-white/5 shadow-lg"><MessageSquare size={24} /></Button>
           <Button variant="ghost" size="icon" className="hover:text-white"><History size={24} /></Button>
         </nav>
       </aside>
 
       <main className="flex-1 flex flex-col h-full relative overflow-hidden">
+        {/* Header */}
         <header className="flex items-center justify-between px-4 sm:px-8 py-4 border-b border-white/5 bg-black/50 backdrop-blur-xl z-20 shrink-0">
           <div className="flex flex-col">
-              <span className="text-xl font-black tracking-tighter uppercase italic leading-none">ROBO MASTER AI</span>
-              <span className="text-[9px] text-zinc-600 font-bold tracking-[0.3em] uppercase mt-1">Neural Engine v2.8</span>
+              <span className="text-xl font-black tracking-tighter uppercase italic leading-none bg-gradient-to-r from-primary to-white bg-clip-text text-transparent">ROBO MASTER AI</span>
+              <span className="text-[9px] text-zinc-600 font-bold tracking-[0.3em] uppercase mt-1">Neural Engine v2.9</span>
           </div>
 
           <div className="flex items-center gap-2">
@@ -164,9 +165,9 @@ export function ChatInterface({ user }: ChatInterfaceProps) {
                   <Cog size={22} />
                 </Button>
               </DialogTrigger>
-              <DialogContent className="bg-[#0a0a0a] border-white/10 text-white w-[95vw] sm:max-w-md shadow-2xl">
+              <DialogContent className="bg-[#0a0a0a] border-white/10 text-white w-[95vw] sm:max-w-md shadow-2xl rounded-[2rem]">
                 <DialogHeader>
-                  <DialogTitle className="text-2xl font-black uppercase italic tracking-tighter">Configuration</DialogTitle>
+                  <DialogTitle className="text-2xl font-black uppercase italic tracking-tighter text-primary">Configuration</DialogTitle>
                 </DialogHeader>
                 <div className="space-y-6 py-4">
                     <div className="flex items-center gap-4 p-4 rounded-2xl bg-white/5 border border-white/10">
@@ -176,35 +177,52 @@ export function ChatInterface({ user }: ChatInterfaceProps) {
                         </Avatar>
                         <div>
                             <p className="font-black italic uppercase text-lg">{user}</p>
-                            <p className="text-xs text-zinc-500">{firebaseUser?.email}</p>
+                            <p className="text-xs text-zinc-500 truncate w-40">{firebaseUser?.email}</p>
                         </div>
                     </div>
                     
-                    {isPremium ? (
-                        <div className="p-4 bg-primary/10 border border-primary/20 rounded-2xl flex items-center justify-between">
-                            <div className="flex items-center gap-3 text-primary">
-                                <Star size={20} fill="currentColor" />
-                                <p className="font-black italic uppercase text-sm">Premium Active</p>
-                            </div>
-                            <BadgeCheck className="text-primary h-6 w-6" />
+                    {/* Role Display */}
+                    <div className={cn("p-4 border rounded-2xl flex items-center justify-between", 
+                        isPremium ? "bg-primary/10 border-primary/20" : "bg-white/5 border-white/10")}>
+                        <div className="flex items-center gap-3">
+                            {isPremium ? <Star className="text-primary h-5 w-5" fill="currentColor" /> : <ShieldCheck className="text-zinc-500 h-5 w-5" />}
+                            <p className={cn("font-black italic uppercase text-sm", isPremium ? "text-primary" : "text-zinc-500")}>
+                                {isPremium ? "Premium Status: Active" : "Standard Operator"}
+                            </p>
                         </div>
-                    ) : (
-                        <Button className="w-full h-12 bg-primary text-black font-black uppercase italic rounded-xl">Upgrade to Premium</Button>
+                        {isPremium && <BadgeCheck className="text-primary h-6 w-6" />}
+                    </div>
+
+                    {/* Admin Panel (NIRPESH ONLY) */}
+                    {isAdmin && (
+                        <div className="space-y-3 p-4 bg-zinc-900/50 border border-white/10 rounded-2xl">
+                            <div className="flex items-center gap-2 mb-2">
+                                <UserCog className="text-primary h-4 w-4" />
+                                <p className="text-[10px] font-black uppercase tracking-widest text-primary">Admin Control Center</p>
+                            </div>
+                            <Button variant="outline" className="w-full h-10 rounded-xl border-white/10 text-xs font-bold uppercase gap-2">
+                                <Zap size={14} className="text-primary" /> Grant Global Premium
+                            </Button>
+                            <Button variant="outline" className="w-full h-10 rounded-xl border-white/10 text-xs font-bold uppercase gap-2 text-red-500">
+                                <Trash2 size={14} /> Wipe Chat Database
+                            </Button>
+                        </div>
                     )}
                 </div>
                 <DialogFooter className="flex gap-2">
                     <Button variant="ghost" onClick={handleLogout} className="flex-1 text-red-500 hover:bg-red-500/10 font-bold uppercase rounded-xl">Logout</Button>
-                    <Button onClick={() => setIsSettingsOpen(false)} className="flex-1 bg-white text-black font-black uppercase italic rounded-xl">Close</Button>
+                    <Button onClick={() => setIsSettingsOpen(false)} className="flex-1 bg-white text-black font-black uppercase italic rounded-xl">Dismiss</Button>
                 </DialogFooter>
               </DialogContent>
             </Dialog>
 
-            <Button variant="ghost" size="icon" onClick={handleLogout} className="h-10 w-10 text-red-500 hover:bg-red-500/10 rounded-xl">
+            <Button variant="ghost" size="icon" onClick={handleLogout} className="h-10 w-10 text-red-500 hover:bg-red-500/10 rounded-xl border border-red-500/20">
               <LogOut size={22} />
             </Button>
           </div>
         </header>
 
+        {/* Chat Area */}
         <div className="flex-1 relative flex flex-col overflow-hidden">
           <ScrollArea className="flex-1 w-full" viewportRef={scrollViewportRef}>
             <div className="flex flex-col min-h-full justify-end">
@@ -225,7 +243,7 @@ export function ChatInterface({ user }: ChatInterfaceProps) {
                   </div>
                 ) : (
                   messages.map((msg, i) => (
-                    <div key={i} className={cn("flex gap-4 group", msg.role === 'user' ? "flex-row-reverse" : "flex-row")}>
+                    <div key={i} className={cn("flex gap-4 group animate-in fade-in slide-in-from-bottom-2 duration-300", msg.role === 'user' ? "flex-row-reverse" : "flex-row")}>
                       <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border shadow-lg", 
                         msg.role === 'user' ? "bg-white/5 border-white/10" : "bg-primary/10 border-primary/30 text-primary")}>
                         {msg.role === 'user' ? (
@@ -262,10 +280,11 @@ export function ChatInterface({ user }: ChatInterfaceProps) {
           </ScrollArea>
         </div>
 
+        {/* Input Bar */}
         <div className="w-full bg-gradient-to-t from-black via-black/95 to-transparent pt-8 pb-6 shrink-0 z-30">
           <div className="max-w-4xl mx-auto px-4 space-y-6">
             <div className="relative group">
-              <form onSubmit={e => { e.preventDefault(); handleSend(); }} className="relative bg-zinc-900/50 backdrop-blur-3xl border border-white/10 rounded-[2.5rem] p-2 flex items-center gap-2 shadow-2xl">
+              <form onSubmit={e => { e.preventDefault(); handleSend(); }} className="relative bg-zinc-900/50 backdrop-blur-3xl border border-white/10 rounded-[2.5rem] p-2 flex items-center gap-2 shadow-2xl focus-within:border-primary/50 transition-all">
                 <Button 
                   type="button" 
                   variant="ghost" 
@@ -288,7 +307,7 @@ export function ChatInterface({ user }: ChatInterfaceProps) {
                 <Input 
                   value={input}
                   onChange={e => setInput(e.target.value)}
-                  placeholder="Send a command to Robo Master..."
+                  placeholder="Execute neural command..."
                   className="bg-transparent border-none text-base sm:text-xl font-medium focus-visible:ring-0 placeholder:text-zinc-700 h-12"
                   disabled={isLoading}
                 />
@@ -310,23 +329,23 @@ export function ChatInterface({ user }: ChatInterfaceProps) {
                   onClick={() => {
                     if (isPremium) {
                         setIsExpertMode(!isExpertMode);
-                        toast({ title: `Expert Mode ${!isExpertMode ? 'On' : 'Off'}` });
+                        toast({ title: `Expert Mode ${!isExpertMode ? 'Activated' : 'Deactivated'}` });
                     } else {
-                        toast({ variant: "destructive", title: "Premium Feature", description: "Upgrade to unlock Expert Coding mode." });
+                        toast({ variant: "destructive", title: "Premium Override Required", description: "Expert Coding protocol is restricted to Premium Operators." });
                     }
                   }}
                   className={cn("rounded-2xl border-2 px-6 h-10 gap-2 font-black uppercase italic text-xs tracking-widest transition-all", 
-                      isExpertMode ? "bg-primary/20 border-primary text-primary" : "border-white/5 text-zinc-600 hover:border-white/20 hover:text-white")}
+                      isExpertMode ? "bg-primary/20 border-primary text-primary shadow-[0_0_15px_rgba(0,255,240,0.3)]" : "border-white/5 text-zinc-600 hover:border-white/20 hover:text-white")}
                >
                   <Code2 size={16} />
                   Expert Coding
                   {!isPremium && <Lock size={12} className="opacity-30 ml-2" />}
                </Button>
-               <Button variant="ghost" size="sm" className="rounded-2xl border-2 border-white/5 text-zinc-700 hover:text-white h-10 px-4"><SlidersHorizontal size={18} /></Button>
             </div>
           </div>
         </div>
 
+        {/* Footer */}
         <footer className="w-full py-2 bg-black border-t border-white/5 flex items-center justify-between px-6 text-[8px] text-zinc-800 uppercase tracking-[0.3em] font-black shrink-0">
             <div className="flex items-center gap-6">
                 <div className="flex items-center gap-2">
