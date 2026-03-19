@@ -20,7 +20,7 @@ import {
   createUserWithEmailAndPassword 
 } from "firebase/auth";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { ShieldAlert } from "lucide-react";
+import { ShieldAlert, Globe, Mail } from "lucide-react";
 
 const GoogleIcon = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -36,7 +36,7 @@ export function AuthForm() {
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isSignUp, setIsSignUp] = useState(false);
-  const [errorDetails, setErrorDetails] = useState<string | null>(null);
+  const [errorDetails, setErrorDetails] = useState<{title: string, message: string} | null>(null);
   const { toast } = useToast();
   const auth = useAuth();
 
@@ -52,13 +52,17 @@ export function AuthForm() {
     } catch (error: any) {
       console.error("Auth Error:", error);
       if (error.code === 'auth/operation-not-allowed') {
-        setErrorDetails("Google Sign-In is not enabled. Go to Firebase Console -> Authentication -> Sign-in method and enable 'Google'.");
+        setErrorDetails({
+          title: "Google Sign-In Disabled",
+          message: "Please enable 'Google' as a sign-in provider in the Firebase Console (Build > Authentication > Sign-in method)."
+        });
+      } else {
+        toast({ 
+          variant: "destructive", 
+          title: "Connection Failed", 
+          description: error.message 
+        });
       }
-      toast({ 
-        variant: "destructive", 
-        title: "Connection Failed", 
-        description: error.message 
-      });
     } finally {
       setIsLoading(false);
     }
@@ -81,86 +85,99 @@ export function AuthForm() {
       }
     } catch (error: any) {
       if (error.code === 'auth/operation-not-allowed') {
-        setErrorDetails("Email/Password login is disabled. Enable it in the Firebase Console under Authentication -> Sign-in method.");
+        setErrorDetails({
+          title: "Email/Password Disabled",
+          message: "Please enable 'Email/Password' as a sign-in provider in the Firebase Console (Build > Authentication > Sign-in method)."
+        });
+      } else {
+        toast({ variant: "destructive", title: "Auth Error", description: error.message });
       }
-      toast({ variant: "destructive", title: "Auth Error", description: error.message });
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <Card className="w-full max-w-md border-white/10 bg-zinc-950/50 backdrop-blur-3xl shadow-2xl rounded-[2.5rem] overflow-hidden">
-      <CardHeader className="text-center pt-16 pb-8 space-y-2">
-        <CardTitle className="text-5xl font-black italic tracking-tighter text-primary uppercase leading-none">
-          ROBO MASTER
-        </CardTitle>
-        <CardDescription className="text-zinc-500 font-bold uppercase tracking-[0.3em] text-[10px]">
-          Neural Intelligence System
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        {errorDetails && (
-          <Alert variant="destructive" className="bg-red-500/10 border-red-500/50 text-red-200">
-            <ShieldAlert className="h-4 w-4" />
-            <AlertTitle className="font-bold uppercase tracking-widest text-xs">Configuration Required</AlertTitle>
-            <AlertDescription className="text-xs mt-1 leading-relaxed">
-              {errorDetails}
-            </AlertDescription>
-          </Alert>
-        )}
+    <div className="w-full max-w-md px-4 py-8 animate-in fade-in zoom-in-95 duration-500">
+      <Card className="border-white/10 bg-zinc-950/50 backdrop-blur-3xl shadow-[0_0_50px_rgba(0,0,0,0.5)] rounded-[2.5rem] overflow-hidden">
+        <CardHeader className="text-center pt-12 pb-6 space-y-2">
+          <CardTitle className="text-5xl font-black italic tracking-tighter text-primary uppercase leading-none">
+            ROBO MASTER
+          </CardTitle>
+          <CardDescription className="text-zinc-500 font-bold uppercase tracking-[0.3em] text-[10px]">
+            Neural Intelligence System
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          {errorDetails && (
+            <Alert variant="destructive" className="bg-red-500/10 border-red-500/50 text-red-200 rounded-2xl animate-in slide-in-from-top-2">
+              <ShieldAlert className="h-5 w-5" />
+              <AlertTitle className="font-black uppercase tracking-widest text-xs mb-1">{errorDetails.title}</AlertTitle>
+              <AlertDescription className="text-[11px] leading-relaxed opacity-90">
+                {errorDetails.message}
+              </AlertDescription>
+            </Alert>
+          )}
 
-        <Button 
-          variant="outline" 
-          className="w-full h-14 rounded-2xl border-white/10 bg-white/5 hover:bg-white/10 text-white font-bold gap-3 transition-all active:scale-95" 
-          onClick={handleGoogleSignIn}
-          disabled={isLoading}
-        >
-          <GoogleIcon />
-          Continue with Google
-        </Button>
-
-        <div className="relative">
-          <div className="absolute inset-0 flex items-center">
-            <span className="w-full border-t border-white/5" />
-          </div>
-          <div className="relative flex justify-center text-[10px] uppercase font-black tracking-[0.2em]">
-            <span className="bg-[#09090b] px-4 text-zinc-700">Manual Override</span>
-          </div>
-        </div>
-
-        <div className="space-y-3">
-          <Input
-            type="email"
-            placeholder="Network ID (Email)"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="bg-white/5 border-white/10 rounded-xl h-12 text-zinc-300 focus:ring-primary/20"
-          />
-          <Input
-            type="password"
-            placeholder="Security Token"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="bg-white/5 border-white/10 rounded-xl h-12 text-zinc-300 focus:ring-primary/20"
-          />
           <Button 
-            className="w-full h-12 rounded-xl bg-primary text-black font-black uppercase italic tracking-tighter hover:bg-white transition-all" 
-            onClick={handleEmailAuth}
+            variant="outline" 
+            className="w-full h-14 rounded-2xl border-white/10 bg-white/5 hover:bg-white/10 text-white font-bold gap-3 transition-all active:scale-95" 
+            onClick={handleGoogleSignIn}
             disabled={isLoading}
           >
-            {isSignUp ? "Initialize Protocol" : "Authorize Access"}
+            <GoogleIcon />
+            Continue with Google
           </Button>
-          
-          <Button 
-            variant="link" 
-            className="w-full text-zinc-500 hover:text-white text-xs font-bold uppercase tracking-widest"
-            onClick={() => setIsSignUp(!isSignUp)}
-          >
-            {isSignUp ? "Return to Login" : "Register New Operator"}
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
+
+          <div className="relative">
+            <div className="absolute inset-0 flex items-center">
+              <span className="w-full border-t border-white/5" />
+            </div>
+            <div className="relative flex justify-center text-[10px] uppercase font-black tracking-[0.2em]">
+              <span className="bg-[#09090b] px-4 text-zinc-700 italic">Manual Override</span>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Input
+                type="email"
+                placeholder="Network ID (Email)"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="bg-white/5 border-white/10 rounded-xl h-12 text-zinc-300 focus:ring-primary/20 placeholder:text-zinc-700"
+              />
+              <Input
+                type="password"
+                placeholder="Security Token"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="bg-white/5 border-white/10 rounded-xl h-12 text-zinc-300 focus:ring-primary/20 placeholder:text-zinc-700"
+              />
+            </div>
+            
+            <Button 
+              className="w-full h-12 rounded-xl bg-primary text-black font-black uppercase italic tracking-tighter hover:bg-white transition-all shadow-xl shadow-primary/10" 
+              onClick={handleEmailAuth}
+              disabled={isLoading}
+            >
+              {isSignUp ? "Initialize Protocol" : "Authorize Access"}
+            </Button>
+            
+            <Button 
+              variant="link" 
+              className="w-full text-zinc-600 hover:text-white text-[10px] font-black uppercase tracking-widest transition-colors"
+              onClick={() => setIsSignUp(!isSignUp)}
+            >
+              {isSignUp ? "Already Registered? Login" : "Register New Operator"}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+      
+      <p className="mt-8 text-center text-[8px] text-zinc-800 font-black uppercase tracking-[0.3em]">
+        Encrypted Session Protocol v2.9 // Ready for Deployment
+      </p>
+    </div>
   );
 }

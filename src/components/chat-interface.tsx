@@ -9,7 +9,7 @@ import { askAI } from "@/app/actions";
 import { 
   Send, Bot, Paperclip, Cog, BadgeCheck, Star, LogOut, 
   MessageSquare, LayoutGrid, History, Code2, Lock, Cpu, 
-  ShieldCheck, UserCog, Zap, Trash2
+  ShieldCheck, UserCog, Zap, Trash2, Smartphone
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -97,7 +97,11 @@ export function ChatInterface({ user }: ChatInterfaceProps) {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isExpertMode, setIsExpertMode] = useState(false);
   
-  const isAdmin = firebaseUser?.email === 'parulnirpesh@gmail.com' || firebaseUser?.displayName?.toLowerCase().includes('nirpesh');
+  // Custom Admin check for "Nirpesh"
+  const isAdmin = firebaseUser?.email === 'parulnirpesh@gmail.com' || 
+                  firebaseUser?.displayName?.toLowerCase().includes('nirpesh') ||
+                  user.toLowerCase().includes('nirpesh');
+  
   const isPremium = isAdmin || firebaseUser?.email?.endsWith('@nirpesh.ai');
 
   useEffect(() => {
@@ -135,89 +139,90 @@ export function ChatInterface({ user }: ChatInterfaceProps) {
   };
 
   return (
-    <div className="flex h-screen w-full bg-black text-white overflow-hidden font-body">
+    <div className="flex h-screen w-full bg-black text-white overflow-hidden font-body selection:bg-primary/30">
       {/* Side Navigation - Desktop only */}
       <aside className="hidden md:flex w-20 flex-col items-center py-8 border-r border-white/5 space-y-10 shrink-0 bg-zinc-950/50">
         <div className="p-3 bg-primary/10 rounded-2xl text-primary animate-pulse">
           <Cpu size={32} />
         </div>
-        <nav className="flex flex-col space-y-8 text-zinc-500">
+        <nav className="flex flex-col space-y-8 text-zinc-600">
           <Button variant="ghost" size="icon" className="hover:text-white transition-all"><LayoutGrid size={24} /></Button>
-          <Button variant="ghost" size="icon" className="text-white bg-white/5 shadow-lg"><MessageSquare size={24} /></Button>
+          <Button variant="ghost" size="icon" className="text-white bg-white/5 shadow-lg border border-white/10 rounded-xl"><MessageSquare size={24} /></Button>
           <Button variant="ghost" size="icon" className="hover:text-white"><History size={24} /></Button>
         </nav>
       </aside>
 
       <main className="flex-1 flex flex-col h-full relative overflow-hidden">
-        {/* Header - Always visible with controls */}
-        <header className="flex items-center justify-between px-3 sm:px-8 py-3 sm:py-4 border-b border-white/5 bg-black/50 backdrop-blur-xl z-20 shrink-0">
+        {/* Header - Transparent blur, always on top */}
+        <header className="flex items-center justify-between px-4 sm:px-8 py-4 sm:py-6 bg-black/50 backdrop-blur-3xl z-40 shrink-0 border-b border-white/5">
           <div className="flex flex-col">
-              <span className="text-lg sm:text-xl font-black tracking-tighter uppercase italic leading-none bg-gradient-to-r from-primary to-white bg-clip-text text-transparent">ROBO MASTER AI</span>
-              <span className="text-[8px] sm:text-[9px] text-zinc-600 font-bold tracking-[0.3em] uppercase mt-1">Neural Engine v2.9</span>
+              <span className="text-xl sm:text-2xl font-black tracking-tighter uppercase italic leading-none bg-gradient-to-r from-primary to-white bg-clip-text text-transparent">ROBO MASTER AI</span>
+              <span className="text-[8px] sm:text-[9px] text-zinc-600 font-bold tracking-[0.4em] uppercase mt-1">Neural Core v3.0</span>
           </div>
 
-          <div className="flex items-center gap-1 sm:gap-2">
-            <ThemeToggle className="text-zinc-400 hover:text-white" />
+          <div className="flex items-center gap-2 sm:gap-4">
+            <ThemeToggle className="text-zinc-500 hover:text-white transition-colors" />
             
             <Dialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen}>
               <DialogTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-9 w-9 sm:h-10 sm:w-10 text-zinc-400 hover:text-white hover:bg-white/5 border border-white/10 rounded-xl shadow-[0_0_10px_rgba(0,210,255,0.1)]">
-                  <Cog size={20} className="sm:size-[22px]" />
+                <Button variant="ghost" size="icon" className="h-10 w-10 text-zinc-400 hover:text-white hover:bg-white/5 border border-white/10 rounded-xl shadow-2xl transition-all active:scale-95">
+                  <Cog size={22} />
                 </Button>
               </DialogTrigger>
-              <DialogContent className="bg-[#0a0a0a] border-white/10 text-white w-[95vw] sm:max-w-md shadow-2xl rounded-[2rem] max-h-[90vh] overflow-y-auto">
-                <DialogHeader>
-                  <DialogTitle className="text-2xl font-black uppercase italic tracking-tighter text-primary">Configuration</DialogTitle>
+              <DialogContent className="bg-[#080808] border-white/10 text-white w-[95vw] sm:max-w-md shadow-[0_0_100px_rgba(0,0,0,0.8)] rounded-[2.5rem] p-6 sm:p-8 animate-in zoom-in-95">
+                <DialogHeader className="space-y-4">
+                  <DialogTitle className="text-3xl font-black uppercase italic tracking-tighter text-primary leading-none">Configuration</DialogTitle>
                 </DialogHeader>
-                <div className="space-y-6 py-4">
-                    <div className="flex items-center gap-4 p-4 rounded-2xl bg-white/5 border border-white/10">
-                        <Avatar className="h-14 w-14 sm:h-16 sm:w-16 border-2 border-primary/20">
-                            <AvatarImage src={firebaseUser?.photoURL || undefined} />
-                            <AvatarFallback className="font-black bg-zinc-900">{user[0]}</AvatarFallback>
+                <div className="space-y-6 py-6">
+                    {/* User Profile Card */}
+                    <div className="flex items-center gap-4 p-5 rounded-3xl bg-white/5 border border-white/10 shadow-inner">
+                        <Avatar className="h-16 w-16 border-2 border-primary/20 p-1">
+                            <AvatarImage src={firebaseUser?.photoURL || undefined} className="rounded-full" />
+                            <AvatarFallback className="font-black bg-zinc-900 text-primary">{user[0]}</AvatarFallback>
                         </Avatar>
-                        <div>
-                            <p className="font-black italic uppercase text-base sm:text-lg">{user}</p>
-                            <p className="text-[10px] sm:text-xs text-zinc-500 truncate w-40">{firebaseUser?.email}</p>
+                        <div className="min-w-0">
+                            <p className="font-black italic uppercase text-lg text-white truncate">{user}</p>
+                            <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest truncate">{firebaseUser?.email}</p>
                         </div>
                     </div>
                     
-                    {/* Role Display */}
-                    <div className={cn("p-4 border rounded-2xl flex items-center justify-between", 
-                        isPremium ? "bg-primary/10 border-primary/20" : "bg-white/5 border-white/10")}>
+                    {/* Status Badge */}
+                    <div className={cn("p-4 border rounded-2xl flex items-center justify-between transition-all", 
+                        isPremium ? "bg-primary/10 border-primary/20 shadow-[0_0_20px_rgba(0,210,255,0.05)]" : "bg-white/5 border-white/10")}>
                         <div className="flex items-center gap-3">
-                            {isPremium ? <Star className="text-primary h-5 w-5" fill="currentColor" /> : <ShieldCheck className="text-zinc-500 h-5 w-5" />}
-                            <p className={cn("font-black italic uppercase text-xs sm:text-sm", isPremium ? "text-primary" : "text-zinc-500")}>
+                            {isPremium ? <Star className="text-primary h-5 w-5 animate-pulse" fill="currentColor" /> : <ShieldCheck className="text-zinc-600 h-5 w-5" />}
+                            <p className={cn("font-black italic uppercase text-[11px] sm:text-xs tracking-wider", isPremium ? "text-primary" : "text-zinc-600")}>
                                 {isPremium ? "Premium Status: Active" : "Standard Operator"}
                             </p>
                         </div>
                         {isPremium && <BadgeCheck className="text-primary h-6 w-6" />}
                     </div>
 
-                    {/* Admin Panel (NIRPESH ONLY) - Restored */}
+                    {/* Admin Panel (NIRPESH ONLY) */}
                     {isAdmin && (
-                        <div className="space-y-3 p-4 bg-zinc-900/50 border border-white/10 rounded-2xl">
+                        <div className="space-y-3 p-5 bg-zinc-950/80 border-2 border-primary/30 rounded-3xl shadow-xl animate-in slide-in-from-bottom-2">
                             <div className="flex items-center gap-2 mb-2">
-                                <UserCog className="text-primary h-4 w-4" />
-                                <p className="text-[10px] font-black uppercase tracking-widest text-primary">Admin Control Center</p>
+                                <UserCog className="text-primary h-5 w-5" />
+                                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary italic">Admin Control Center</p>
                             </div>
-                            <Button variant="outline" className="w-full h-10 rounded-xl border-white/10 text-[10px] sm:text-xs font-bold uppercase gap-2 hover:bg-primary/10">
-                                <Zap size={14} className="text-primary" /> Grant Global Premium
+                            <Button variant="outline" className="w-full h-11 rounded-xl border-white/10 text-xs font-black uppercase tracking-widest gap-2 hover:bg-primary hover:text-black transition-all group">
+                                <Zap size={16} className="text-primary group-hover:text-black" /> Grant Global Premium
                             </Button>
-                            <Button variant="outline" className="w-full h-10 rounded-xl border-white/10 text-[10px] sm:text-xs font-bold uppercase gap-2 text-red-500 hover:bg-red-500/10">
-                                <Trash2 size={14} /> Wipe Chat Database
+                            <Button variant="outline" className="w-full h-11 rounded-xl border-red-500/30 text-xs font-black uppercase tracking-widest gap-2 text-red-500 hover:bg-red-500 hover:text-white transition-all">
+                                <Trash2 size={16} /> Wipe System Logs
                             </Button>
                         </div>
                     )}
                 </div>
-                <DialogFooter className="flex flex-row gap-2">
-                    <Button variant="ghost" onClick={handleLogout} className="flex-1 text-red-500 hover:bg-red-500/10 font-bold uppercase rounded-xl text-xs">Logout</Button>
-                    <Button onClick={() => setIsSettingsOpen(false)} className="flex-1 bg-white text-black font-black uppercase italic rounded-xl text-xs">Dismiss</Button>
+                <DialogFooter className="flex flex-row gap-3 pt-4">
+                    <Button variant="ghost" onClick={handleLogout} className="flex-1 text-red-500 hover:bg-red-500/10 font-black uppercase tracking-widest rounded-xl text-[10px] h-12">Logout</Button>
+                    <Button onClick={() => setIsSettingsOpen(false)} className="flex-1 bg-white text-black font-black uppercase italic tracking-widest rounded-xl text-[10px] h-12 hover:scale-105 transition-transform">Dismiss</Button>
                 </DialogFooter>
               </DialogContent>
             </Dialog>
 
-            <Button variant="ghost" size="icon" onClick={handleLogout} className="h-9 w-9 sm:h-10 sm:w-10 text-red-500 hover:bg-red-500/10 rounded-xl border border-red-500/20">
-              <LogOut size={20} className="sm:size-[22px]" />
+            <Button variant="ghost" size="icon" onClick={handleLogout} className="h-10 w-10 text-red-500 hover:bg-red-500/10 rounded-xl border border-red-500/20">
+              <LogOut size={22} />
             </Button>
           </div>
         </header>
@@ -226,38 +231,43 @@ export function ChatInterface({ user }: ChatInterfaceProps) {
         <div className="flex-1 relative flex flex-col overflow-hidden">
           <ScrollArea className="flex-1 w-full" viewportRef={scrollViewportRef}>
             <div className="flex flex-col min-h-full justify-end">
-              <div className="max-w-4xl mx-auto w-full py-8 sm:py-12 px-4 space-y-10 sm:space-y-12">
+              <div className="max-w-4xl mx-auto w-full py-12 px-6 space-y-12">
                 {messages.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center py-20 space-y-8 sm:space-y-10">
+                  <div className="flex flex-col items-center justify-center py-24 space-y-12">
                     <div className="animate-in fade-in zoom-in-50 duration-1000">
-                      <RoboLogo className="scale-[1.2] sm:scale-[2.5]" />
+                      <RoboLogo className="scale-[1.5] sm:scale-[2.5]" />
                     </div>
-                    <div className="text-center space-y-4">
-                      <h1 className="text-4xl sm:text-8xl font-black tracking-tighter italic uppercase bg-gradient-to-b from-white to-zinc-600 bg-clip-text text-transparent animate-in slide-in-from-bottom-8 duration-1000">
+                    <div className="text-center space-y-6">
+                      <h1 className="text-5xl sm:text-8xl font-black tracking-tighter italic uppercase bg-gradient-to-b from-white to-zinc-700 bg-clip-text text-transparent animate-in slide-in-from-bottom-12 duration-1000">
                         ROBO MASTER
                       </h1>
-                      <p className="text-[10px] sm:text-xs text-zinc-500 font-bold tracking-[0.3em] sm:tracking-[0.4em] uppercase italic animate-in fade-in slide-in-from-bottom-4 duration-1000 delay-300 px-4">
-                        Ask anything or professional command
-                      </p>
+                      <div className="space-y-2 animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-500">
+                        <p className="text-[11px] sm:text-xs text-zinc-600 font-bold tracking-[0.4em] uppercase italic">
+                          Ask anything or professional command
+                        </p>
+                        <div className="h-0.5 w-12 bg-primary mx-auto rounded-full opacity-50"></div>
+                      </div>
                     </div>
                   </div>
                 ) : (
                   messages.map((msg, i) => (
-                    <div key={i} className={cn("flex gap-3 sm:gap-4 group animate-in fade-in slide-in-from-bottom-2 duration-300", msg.role === 'user' ? "flex-row-reverse" : "flex-row")}>
-                      <div className={cn("w-8 h-8 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0 border shadow-lg", 
-                        msg.role === 'user' ? "bg-white/5 border-white/10" : "bg-primary/10 border-primary/30 text-primary")}>
+                    <div key={i} className={cn("flex gap-4 sm:gap-6 group animate-in fade-in slide-in-from-bottom-4 duration-500", msg.role === 'user' ? "flex-row-reverse" : "flex-row")}>
+                      <div className={cn("w-10 h-10 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center shrink-0 border-2 transition-transform group-hover:scale-110", 
+                        msg.role === 'user' ? "bg-white/5 border-white/10" : "bg-primary/10 border-primary/30 text-primary shadow-lg shadow-primary/20")}>
                         {msg.role === 'user' ? (
                           <Avatar className="w-full h-full rounded-[inherit]">
                             <AvatarImage src={firebaseUser?.photoURL || undefined} />
-                            <AvatarFallback className="font-black bg-zinc-900 text-[10px] sm:text-xs">{user[0]}</AvatarFallback>
+                            <AvatarFallback className="font-black bg-zinc-900 text-xs text-primary">{user[0]}</AvatarFallback>
                           </Avatar>
-                        ) : <Bot size={18} className="sm:size-6" />}
+                        ) : <Bot size={24} className="sm:size-7" />}
                       </div>
-                      <div className={cn("flex-1 space-y-2 max-w-[85%]", msg.role === 'user' && "text-right")}>
+                      <div className={cn("flex-1 space-y-3 max-w-[85%]", msg.role === 'user' && "text-right")}>
                         {msg.attachmentData && (
-                          <img src={msg.attachmentData} className="rounded-2xl max-h-48 sm:max-h-60 w-auto object-cover border border-white/10 ml-auto" alt="Context" />
+                          <div className="relative group/img inline-block ml-auto">
+                            <img src={msg.attachmentData} className="rounded-2xl max-h-64 sm:max-h-80 w-auto object-cover border-2 border-white/10 shadow-2xl transition-transform hover:scale-[1.02]" alt="Context" />
+                          </div>
                         )}
-                        <div className={cn("text-sm sm:text-base leading-relaxed", msg.role === 'user' ? "text-white font-semibold" : "text-zinc-300")}>
+                        <div className={cn("text-base sm:text-lg leading-relaxed tracking-tight", msg.role === 'user' ? "text-white font-bold italic" : "text-zinc-300 font-medium")}>
                           {msg.role === 'ai' ? <MessageRenderer content={msg.content} /> : msg.content}
                         </div>
                       </div>
@@ -265,13 +275,13 @@ export function ChatInterface({ user }: ChatInterfaceProps) {
                   ))
                 )}
                 {isLoading && (
-                  <div className="flex gap-4 animate-pulse">
-                    <div className="w-10 h-10 rounded-xl bg-primary/5 border border-primary/10 flex items-center justify-center shrink-0">
-                      <Cpu size={20} className="text-primary/20" />
+                  <div className="flex gap-6 animate-pulse">
+                    <div className="w-12 h-12 rounded-2xl bg-primary/5 border-2 border-primary/10 flex items-center justify-center shrink-0">
+                      <Cpu size={24} className="text-primary/20" />
                     </div>
-                    <div className="flex-1 space-y-2 pt-2">
-                        <div className="h-3 bg-white/5 rounded-full w-3/4"></div>
-                        <div className="h-3 bg-white/5 rounded-full w-1/2"></div>
+                    <div className="flex-1 space-y-3 pt-2">
+                        <div className="h-4 bg-white/5 rounded-full w-3/4"></div>
+                        <div className="h-4 bg-white/5 rounded-full w-1/2"></div>
                     </div>
                   </div>
                 )}
@@ -280,26 +290,29 @@ export function ChatInterface({ user }: ChatInterfaceProps) {
           </ScrollArea>
         </div>
 
-        {/* Input Bar */}
-        <div className="w-full bg-gradient-to-t from-black via-black/95 to-transparent pt-4 pb-4 sm:pb-6 shrink-0 z-30">
-          <div className="max-w-4xl mx-auto px-4 space-y-4">
+        {/* Input Bar - Anchored to bottom, floating effect */}
+        <div className="w-full bg-gradient-to-t from-black via-black/90 to-transparent pt-6 pb-8 sm:pb-12 shrink-0 z-30 px-4">
+          <div className="max-w-4xl mx-auto space-y-6">
             <div className="relative group">
-              <form onSubmit={e => { e.preventDefault(); handleSend(); }} className="relative bg-zinc-900/50 backdrop-blur-3xl border border-white/10 rounded-[2rem] sm:rounded-[2.5rem] p-1.5 sm:p-2 flex items-center gap-2 shadow-2xl focus-within:border-primary/50 transition-all">
+              <form onSubmit={e => { e.preventDefault(); handleSend(); }} className="relative bg-zinc-900/60 backdrop-blur-3xl border-2 border-white/10 rounded-[2.5rem] sm:rounded-[3rem] p-2 sm:p-3 flex items-center gap-3 shadow-[0_30px_60px_-15px_rgba(0,0,0,0.8)] focus-within:border-primary/50 transition-all group-hover:border-white/20">
                 <Button 
                   type="button" 
                   variant="ghost" 
                   size="icon" 
                   onClick={() => fileInputRef.current?.click()}
-                  className="h-9 w-9 sm:h-10 sm:w-10 rounded-full text-zinc-500 hover:text-white"
+                  className="h-10 w-10 sm:h-12 sm:w-12 rounded-full text-zinc-500 hover:text-white hover:bg-white/10 transition-colors"
                   disabled={isLoading}
                 >
-                  <Paperclip size={18} className="sm:size-5" />
+                  <Paperclip size={20} className="sm:size-6" />
                 </Button>
                 <input type="file" ref={fileInputRef} onChange={(e) => {
                   const file = e.target.files?.[0];
                   if(file) {
                     const reader = new FileReader();
-                    reader.onload = (le) => setAttachment({ name: file.name, data: le.target?.result as string });
+                    reader.onload = (le) => {
+                        setAttachment({ name: file.name, data: le.target?.result as string });
+                        toast({ title: "Intelligence Attached", description: `${file.name} is ready for analysis.` });
+                    };
                     reader.readAsDataURL(file);
                   }
                 }} className="hidden" accept="image/*" />
@@ -308,53 +321,72 @@ export function ChatInterface({ user }: ChatInterfaceProps) {
                   value={input}
                   onChange={e => setInput(e.target.value)}
                   placeholder="Execute neural command..."
-                  className="bg-transparent border-none text-sm sm:text-xl font-medium focus-visible:ring-0 placeholder:text-zinc-700 h-10 sm:h-12"
+                  className="bg-transparent border-none text-base sm:text-xl font-bold focus-visible:ring-0 placeholder:text-zinc-800 h-12 sm:h-14 tracking-tight"
                   disabled={isLoading}
                 />
 
                 <Button 
                     type="submit" 
                     disabled={(!input.trim() && !attachment) || isLoading}
-                    className="h-9 w-9 sm:w-12 sm:h-12 rounded-full bg-primary text-black hover:bg-white shadow-xl shadow-primary/20 transition-all flex items-center justify-center shrink-0"
+                    className="h-10 w-10 sm:w-14 sm:h-14 rounded-full bg-primary text-black hover:bg-white shadow-2xl shadow-primary/40 transition-all flex items-center justify-center shrink-0 active:scale-90"
                 >
-                  <Send size={18} className="sm:size-5 ml-0.5" />
+                  <Send size={20} className="sm:size-7 ml-1" />
                 </Button>
               </form>
             </div>
 
-            <div className="flex items-center justify-center gap-2 sm:gap-3 py-1">
+            {/* Quick Actions Pills */}
+            <div className="flex items-center justify-center gap-3">
                <Button 
                   variant="ghost" 
                   size="sm" 
                   onClick={() => {
                     if (isPremium) {
                         setIsExpertMode(!isExpertMode);
-                        toast({ title: `Expert Mode ${!isExpertMode ? 'Activated' : 'Deactivated'}` });
+                        toast({ 
+                            title: `Expert Mode ${!isExpertMode ? 'Activated' : 'Deactivated'}`,
+                            description: !isExpertMode ? "Neural core optimized for complex logic." : "Returning to general intelligence."
+                        });
                     } else {
-                        toast({ variant: "destructive", title: "Premium Override Required", description: "Expert Coding protocol is restricted to Premium Operators." });
+                        toast({ 
+                            variant: "destructive", 
+                            title: "Premium Override Required", 
+                            description: "Expert Coding protocol is restricted to Premium Operators." 
+                        });
                     }
                   }}
-                  className={cn("rounded-2xl border-2 px-4 sm:px-6 h-9 sm:h-10 gap-2 font-black uppercase italic text-[9px] sm:text-xs tracking-widest transition-all", 
-                      isExpertMode ? "bg-primary/20 border-primary text-primary shadow-[0_0_15px_rgba(0,255,240,0.3)]" : "border-white/5 text-zinc-600 hover:border-white/20 hover:text-white")}
+                  className={cn("rounded-3xl border-2 px-6 sm:px-8 h-10 sm:h-12 gap-3 font-black uppercase italic text-[10px] sm:text-xs tracking-[0.2em] transition-all", 
+                      isExpertMode 
+                      ? "bg-primary/20 border-primary text-primary shadow-[0_0_30px_rgba(0,255,240,0.3)]" 
+                      : "border-white/5 text-zinc-700 hover:border-white/20 hover:text-white")}
                >
-                  <Code2 size={14} className="sm:size-4" />
+                  <Code2 size={16} className={cn("sm:size-5", isExpertMode && "animate-spin-slow")} />
                   Expert Coding
-                  {!isPremium && <Lock size={10} className="opacity-30 ml-1 sm:ml-2" />}
+                  {!isPremium && <Lock size={12} className="opacity-30 ml-2" />}
                </Button>
+               
+               <div className="hidden sm:flex items-center gap-2 px-4 py-2 bg-white/5 rounded-full border border-white/5">
+                  <Smartphone size={14} className="text-zinc-600" />
+                  <span className="text-[10px] font-black uppercase tracking-widest text-zinc-600">Mobile Optimized</span>
+               </div>
             </div>
           </div>
         </div>
 
-        {/* Footer */}
-        <footer className="w-full py-1.5 sm:py-2 bg-black border-t border-white/5 flex items-center justify-between px-4 sm:px-6 text-[7px] sm:text-[8px] text-zinc-800 uppercase tracking-[0.2em] sm:tracking-[0.3em] font-black shrink-0">
-            <div className="flex items-center gap-4">
+        {/* Dashboard Footer */}
+        <footer className="w-full py-2 bg-black border-t border-white/5 flex items-center justify-between px-6 text-[8px] sm:text-[9px] text-zinc-900 uppercase tracking-[0.3em] font-black shrink-0">
+            <div className="flex items-center gap-6">
                 <div className="flex items-center gap-2">
-                    <div className="h-1 w-1 rounded-full bg-green-500 animate-pulse"></div>
-                    <span className="text-zinc-600">SYSTEM STATUS: OPTIMAL</span>
+                    <div className="h-1.5 w-1.5 rounded-full bg-green-500 animate-pulse shadow-[0_0_10px_rgba(34,197,94,0.5)]"></div>
+                    <span className="text-zinc-700">SYSTEM STATUS: OPTIMAL</span>
+                </div>
+                <div className="hidden sm:flex items-center gap-2">
+                    <div className="h-1.5 w-1.5 rounded-full bg-blue-500"></div>
+                    <span className="text-zinc-800">UPLINK: ACTIVE</span>
                 </div>
             </div>
-            <div className="flex items-center gap-4">
-                <span className="hidden sm:inline text-zinc-900">ROBO MASTER ENGINE © 2024</span>
+            <div className="flex items-center gap-6">
+                <span className="hidden sm:inline text-zinc-800">ROBO MASTER ENGINE © 2024 // POWERED BY NIRPESH</span>
             </div>
         </footer>
       </main>
