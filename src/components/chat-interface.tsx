@@ -38,8 +38,11 @@ interface Message {
 
 const RoboLogo = ({ className }: { className?: string }) => (
   <div className={cn("relative flex items-center justify-center", className)}>
-    <div className="absolute inset-0 bg-primary/20 blur-2xl rounded-full animate-pulse"></div>
-    <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" className="relative z-10 drop-shadow-[0_0_15px_rgba(0,255,240,0.5)]">
+    {/* High-animation glow layers */}
+    <div className="absolute inset-0 bg-primary/30 blur-3xl rounded-full animate-pulse"></div>
+    <div className="absolute inset-0 bg-primary/10 blur-xl rounded-full scale-110 animate-ping duration-3000 opacity-20"></div>
+    
+    <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" className="relative z-10 drop-shadow-[0_0_20px_rgba(0,255,240,0.8)]">
       <rect x="12" y="16" width="40" height="32" rx="8" stroke="currentColor" strokeWidth="4" className="text-primary" />
       <path d="M20 32H24" stroke="currentColor" strokeWidth="4" strokeLinecap="round" className="text-primary" />
       <path d="M40 32H44" stroke="currentColor" strokeWidth="4" strokeLinecap="round" className="text-primary" />
@@ -48,6 +51,9 @@ const RoboLogo = ({ className }: { className?: string }) => (
       <path d="M24 40C24 40 28 44 32 44C36 44 40 40 40 40" stroke="currentColor" strokeWidth="3" strokeLinecap="round" className="text-primary" />
       <path d="M32 8V16" stroke="currentColor" strokeWidth="4" strokeLinecap="round" className="text-primary" />
       <circle cx="32" cy="6" r="2" fill="currentColor" className="text-primary" />
+      
+      {/* Scanning light animation */}
+      <line x1="12" y1="20" x2="52" y2="20" stroke="white" strokeWidth="1" strokeOpacity="0.5" className="animate-bounce" />
     </svg>
   </div>
 );
@@ -404,19 +410,32 @@ export function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
             <div className="flex flex-col min-h-full justify-end">
               <div className="max-w-5xl mx-auto w-full py-8 sm:py-16 px-4 sm:px-8 space-y-12 sm:space-y-16">
                 {messages.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center py-10 sm:py-20 space-y-10 animate-in fade-in slide-in-from-bottom-10 duration-1000">
-                    <RoboLogo className="scale-150 sm:scale-[2.5]" />
+                  <div className="flex flex-col items-center justify-center py-10 sm:py-20 space-y-8">
+                    {/* Professional Animation Entry */}
+                    <div className="animate-in fade-in zoom-in-50 duration-1000">
+                      <RoboLogo className="scale-150 sm:scale-[2.5]" />
+                    </div>
                     
                     <div className="text-center space-y-4">
-                      <h1 className="text-5xl sm:text-8xl font-black tracking-tighter italic uppercase drop-shadow-2xl">ROBO MASTER</h1>
-                      <div className="flex items-center justify-center gap-4 text-zinc-500 text-xs sm:text-base font-bold tracking-[0.4em] uppercase">
-                        <span className="h-px w-8 sm:w-20 bg-zinc-800"></span>
-                        Neural Engine Active
-                        <span className="h-px w-8 sm:w-20 bg-zinc-800"></span>
+                      {/* High Animation Title */}
+                      <h1 className="text-6xl sm:text-9xl font-black tracking-tighter italic uppercase bg-gradient-to-b from-white via-white to-zinc-600 bg-clip-text text-transparent animate-in slide-in-from-bottom-8 duration-1000 [animation-fill-mode:backwards]">
+                        ROBO MASTER
+                      </h1>
+                      
+                      {/* Sub-text: Ask anything or professional command */}
+                      <div className="flex flex-col items-center gap-3 animate-in fade-in slide-in-from-bottom-4 duration-1000 delay-300 [animation-fill-mode:backwards]">
+                        <p className="text-xs sm:text-sm text-zinc-400 font-bold tracking-[0.5em] uppercase italic">
+                          Ask anything or professional command
+                        </p>
+                        <div className="flex items-center justify-center gap-4 text-zinc-700 text-[10px] font-black tracking-[0.4em] uppercase">
+                          <span className="h-px w-12 bg-zinc-900"></span>
+                          Neural Engine v2.8
+                          <span className="h-px w-12 bg-zinc-900"></span>
+                        </div>
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full max-w-3xl pt-8">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full max-w-3xl pt-12 animate-in fade-in slide-in-from-bottom-12 duration-1000 delay-700 [animation-fill-mode:backwards]">
                         {suggestions.map((s, idx) => (
                             <Button 
                                 key={idx} 
