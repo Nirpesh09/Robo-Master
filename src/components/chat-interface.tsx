@@ -97,11 +97,8 @@ export function ChatInterface({ user }: ChatInterfaceProps) {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isExpertMode, setIsExpertMode] = useState(false);
   
-  // Custom Admin check for "Nirpesh"
-  const isAdmin = firebaseUser?.email === 'parulnirpesh@gmail.com' || 
-                  firebaseUser?.displayName?.toLowerCase().includes('nirpesh') ||
-                  user.toLowerCase().includes('nirpesh');
-  
+  // parulnirpesh@gmail.com is the MASTER CREATOR
+  const isAdmin = firebaseUser?.email === 'parulnirpesh@gmail.com';
   const isPremium = isAdmin || firebaseUser?.email?.endsWith('@nirpesh.ai');
 
   useEffect(() => {
@@ -119,7 +116,7 @@ export function ChatInterface({ user }: ChatInterfaceProps) {
 
   const handleLogout = () => {
     signOut(auth);
-    toast({ title: "Session Terminated", description: "Safe travels, Operator." });
+    toast({ title: "Session Terminated", description: "Safe travels, Creator." });
   };
 
   const handleSend = async () => {
@@ -153,7 +150,7 @@ export function ChatInterface({ user }: ChatInterfaceProps) {
       </aside>
 
       <main className="flex-1 flex flex-col h-full relative overflow-hidden">
-        {/* Header - Transparent blur, always on top */}
+        {/* Header - Transparent blur */}
         <header className="flex items-center justify-between px-4 sm:px-8 py-4 sm:py-6 bg-black/50 backdrop-blur-3xl z-40 shrink-0 border-b border-white/5">
           <div className="flex flex-col">
               <span className="text-xl sm:text-2xl font-black tracking-tighter uppercase italic leading-none bg-gradient-to-r from-primary to-white bg-clip-text text-transparent">ROBO MASTER AI</span>
@@ -181,7 +178,7 @@ export function ChatInterface({ user }: ChatInterfaceProps) {
                             <AvatarFallback className="font-black bg-zinc-900 text-primary">{user[0]}</AvatarFallback>
                         </Avatar>
                         <div className="min-w-0">
-                            <p className="font-black italic uppercase text-lg text-white truncate">{user}</p>
+                            <p className="font-black italic uppercase text-lg text-white truncate">{isAdmin ? "SYSTEM CREATOR" : user}</p>
                             <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest truncate">{firebaseUser?.email}</p>
                         </div>
                     </div>
@@ -198,18 +195,18 @@ export function ChatInterface({ user }: ChatInterfaceProps) {
                         {isPremium && <BadgeCheck className="text-primary h-6 w-6" />}
                     </div>
 
-                    {/* Admin Panel (NIRPESH ONLY) */}
+                    {/* Admin Panel (MASTER CREATOR ONLY) */}
                     {isAdmin && (
                         <div className="space-y-3 p-5 bg-zinc-950/80 border-2 border-primary/30 rounded-3xl shadow-xl animate-in slide-in-from-bottom-2">
                             <div className="flex items-center gap-2 mb-2">
                                 <UserCog className="text-primary h-5 w-5" />
-                                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary italic">Admin Control Center</p>
+                                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary italic">Creator Control Center</p>
                             </div>
                             <Button variant="outline" className="w-full h-11 rounded-xl border-white/10 text-xs font-black uppercase tracking-widest gap-2 hover:bg-primary hover:text-black transition-all group">
-                                <Zap size={16} className="text-primary group-hover:text-black" /> Grant Global Premium
+                                <Zap size={16} className="text-primary group-hover:text-black" /> System Diagnostics
                             </Button>
                             <Button variant="outline" className="w-full h-11 rounded-xl border-red-500/30 text-xs font-black uppercase tracking-widest gap-2 text-red-500 hover:bg-red-500 hover:text-white transition-all">
-                                <Trash2 size={16} /> Wipe System Logs
+                                <Trash2 size={16} /> Global Reset
                             </Button>
                         </div>
                     )}
@@ -227,7 +224,7 @@ export function ChatInterface({ user }: ChatInterfaceProps) {
           </div>
         </header>
 
-        {/* Chat Area - Full screen mobile optimized */}
+        {/* Chat Area */}
         <div className="flex-1 relative flex flex-col overflow-hidden">
           <ScrollArea className="flex-1 w-full" viewportRef={scrollViewportRef}>
             <div className="flex flex-col min-h-full justify-end">
@@ -290,7 +287,7 @@ export function ChatInterface({ user }: ChatInterfaceProps) {
           </ScrollArea>
         </div>
 
-        {/* Input Bar - Anchored to bottom, floating effect */}
+        {/* Input Bar */}
         <div className="w-full bg-gradient-to-t from-black via-black/90 to-transparent pt-6 pb-8 sm:pb-12 shrink-0 z-30 px-4">
           <div className="max-w-4xl mx-auto space-y-6">
             <div className="relative group">
@@ -379,10 +376,6 @@ export function ChatInterface({ user }: ChatInterfaceProps) {
                 <div className="flex items-center gap-2">
                     <div className="h-1.5 w-1.5 rounded-full bg-green-500 animate-pulse shadow-[0_0_10px_rgba(34,197,94,0.5)]"></div>
                     <span className="text-zinc-700">SYSTEM STATUS: OPTIMAL</span>
-                </div>
-                <div className="hidden sm:flex items-center gap-2">
-                    <div className="h-1.5 w-1.5 rounded-full bg-blue-500"></div>
-                    <span className="text-zinc-800">UPLINK: ACTIVE</span>
                 </div>
             </div>
             <div className="flex items-center gap-6">

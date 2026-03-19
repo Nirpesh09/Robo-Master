@@ -47,8 +47,12 @@ export function AuthForm() {
     provider.setCustomParameters({ prompt: 'select_account' });
     
     try {
-      await signInWithPopup(auth, provider);
-      toast({ title: "Authorized", description: "System access granted via Google." });
+      const result = await signInWithPopup(auth, provider);
+      const isCreator = result.user.email === 'parulnirpesh@gmail.com';
+      toast({ 
+        title: isCreator ? "Welcome Home, Creator" : "Authorized", 
+        description: isCreator ? "Full administrative control granted." : "System access granted via Google." 
+      });
     } catch (error: any) {
       console.error("Auth Error:", error);
       if (error.code === 'auth/operation-not-allowed') {
